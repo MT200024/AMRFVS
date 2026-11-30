@@ -11,11 +11,13 @@ import re
 import subprocess
 import tempfile
 from .standalone_lean import installed_lean
+from .axiom_audit import inspect
+from .error_analyzer import analyze
 
 PIN="leanprover/lean4:v4.36.0"
 MODULE="AMRFVSExternal"
 TARGET="amrfvs_external"
-SOURCE="theorem "+TARGET+" (n : Nat) : n + 0 = n := Nat.add_zero n\n"
+SOURCE="theorem "+TARGET+" (n : Nat) : n + 0 = n := Nat.add_zero n\n#print axioms "+TARGET+"\n"
 ALLOWED=["propext","Classical.choice","Quot.sound"]
 
 
@@ -69,7 +71,16 @@ def smoke(*,timeout=300):
         report={"toolchain":PIN,"source_sha256":before,"compilation":compiled,
                 "smoke_test":"not passed","independent_kernel_check":"not performed",
                 "mathematical_certification":"not assessed"}
-        if compiled["returncode"]!=0 or not artifact.is_file() or digest(source)!=before:
+        intact=source.is_file() and digest(source)==before
+        diagnostics=analyze(compiled["stdout"],compiled["stderr"],
+                            compilation="passed" if compiled["returncode"]==0 else "failed")
+        messages="\n".join(d["message"] for d in diagnostics["diagnostics"] if d["severity"]=="information")
+        audit=inspect(dict(compiled,stdout=messages,stderr="",source_sha256=before,
+                           source_unchanged=intact,compilation="passed" if compiled["returncode"]==0 else "failed"),[TARGET])
+        report["axiom_audit"]=audit
+        if (not intact or compiled["returncode"]!=0 or not artifact.is_file()
+                or not artifact.stat().st_size or audit["target_axiom_output_check"]!="passed"
+                or any(d["severity"]=="error" or d["category"]=="unapproved_assumption" for d in diagnostics["diagnostics"])):
             return report
         artifact_hash=digest(artifact)
         env["LEAN_PATH"]=str(root)
@@ -88,10 +99,14 @@ def smoke(*,timeout=300):
         config_path.write_text(json.dumps(config),encoding="utf-8")
         check=run([str(nanoda),str(config_path)])
         unchanged=digest(out)==export_hash and digest(artifact)==artifact_hash and digest(source)==before
-        passed=check["returncode"]==0 and unchanged
+        counts=re.findall(r"(?m)^Checked ([1-9][0-9]*) declarations with no typechecker errors",check["stdout"])
+        checked=int(counts[0]) if len(counts)==1 else 0
+        pretty_printer_warning=bool(re.search(r"\b[1-9][0-9]* pretty printer errors?\b",check["stdout"]))
+        passed=check["returncode"]==0 and unchanged and checked>0
         return dict(report,smoke_test="passed" if passed else "not passed",
                     independent_kernel_check="passed" if passed else "not passed",
-                    checker="nanoda_bin",checker_output=check,export_sha256=export_hash,
+                    checker="nanoda_bin",checker_output=check,checked_declarations=checked,
+                    pretty_printer_warning=pretty_printer_warning,export_sha256=export_hash,
                     olean_sha256=artifact_hash,allowed_axioms=ALLOWED,artifacts_unchanged=unchanged,
                     scope="Fixed trusted source and selective export; not arbitrary project certification.")
 
