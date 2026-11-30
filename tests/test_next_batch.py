@@ -1,0 +1,113 @@
+import json
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from amrfvs import axle_repair as a, computation as c, discovery as d
+from amrfvs import verification_report as v, latex_writer as l, external_kernel as k
+
+
+class NextBatchTests(unittest.TestCase):
+    def test_axle_offline(self):
+        result=a.smoke()
+        self.assertEqual(result["paid_requests"],0)
+        self.assertEqual(result["request"]["network_dispatch"],"disabled")
+        self.assertTrue(result["candidate"]["statement_prefix_preserved"])
+        self.assertNotIn("insert_sorries",result["request"]["payload"]["repairs"])
+
+    def test_axle_rejects_mutation(self):
+        for code in (a.PREFIX.replace("n + 0 = n","True")+"  rfl\n",
+                     a.PREFIX+"  sorry\n",a.PREFIX+"  exact Nat.add_zero n\n#eval 1\n"):
+            with self.subTest(code=code),self.assertRaises(ValueError):
+                a.candidate(a.PREFIX,{"okay":True,"lean_messages":{"errors":[]},"tool_messages":{"errors":[]},"content":code})
+
+    def test_axle_requires_remote_diagnostics(self):
+        with self.assertRaises(ValueError):
+            a.candidate(a.PREFIX,{"okay":True,"content":a.PREFIX+"  rfl\n"})
+
+    def test_computation_missing(self):
+        with patch.object(c.shutil,"which",return_value=None):
+            self.assertEqual(c.smoke("sage")["smoke_test"],"not installed")
+
+    def test_computation_exact(self):
+        for engine in ("sage","pari"):
+            with patch.object(c.shutil,"which",return_value="tool"),patch.object(c.subprocess,"run",return_value=subprocess.CompletedProcess([],0,b"[5,10,10,5,1]",b"")) as run:
+                self.assertEqual(c.smoke(engine)["smoke_test"],"passed")
+                self.assertFalse(run.call_args.kwargs["shell"])
+
+    def test_computation_wrong(self):
+        with patch.object(c.shutil,"which",return_value="tool"),patch.object(c.subprocess,"run",return_value=subprocess.CompletedProcess([],0,b"[1,2]",b"")):
+            self.assertEqual(c.smoke("pari")["smoke_test"],"not passed")
+
+    def test_legendre_count(self):
+        self.assertEqual(d.experiment(5,2),{"p":5,"t":2,"points":8,"trace":-2})
+
+    def test_invalid_field(self):
+        for p,t in ((9,2),(2,2),(7,1),(7,0)):
+            with self.assertRaises(ValueError):
+                d.experiment(p,t)
+
+    def test_discovery(self):
+        result=d.discover(100)
+        self.assertGreater(result["case_count"],50)
+        self.assertEqual(result["counterexamples"],[])
+        self.assertEqual(result["mathematical_certification"],"not assessed")
+
+    def test_report_not_certified(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/"report.json"
+            path.write_text(json.dumps({"benchmark":"offline-natural-number-transitivity","benchmark_status":"passed"}),encoding="utf-8")
+            result=v.summarize([path])
+            self.assertEqual(result["consistent_count"],0)
+            self.assertEqual(result["mathematical_certification"],"not assessed")
+
+    def test_report_kernel_replay(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/"report.json"
+            path.write_text(json.dumps({"kernel_replay":"passed","artifact_unchanged":True,
+                "axiom_audit":{"target_axiom_output_check":"passed"},"replay":{"returncode":0}}),encoding="utf-8")
+            self.assertEqual(v.summarize([path])["consistent_count"],1)
+
+    def test_latex_exclusive(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/"note.tex"
+            l.write_demo(path,19)
+            text=path.read_text(encoding="utf-8")
+            self.assertIn(r"\end{document}",text)
+            self.assertIn("not presented as a proof",text)
+            with self.assertRaises(FileExistsError):
+                l.write_demo(path,19)
+            self.assertEqual(text,path.read_text(encoding="utf-8"))
+
+    def test_external_tools_missing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch.object(k,"installed_lean",return_value=(Path(tmp)/"lean","4.36.0")):
+                with self.assertRaisesRegex(ValueError,"missing"):
+                    k.smoke()
+
+    def test_external_rejection(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            binary=Path(tmp)/"lean"
+            suffix=".exe" if k.os.name=="nt" else ""
+            for name in ("leanexport","nanoda_bin"):
+                binary.with_name(name+suffix).touch()
+            def run(cmd,**kwargs):
+                if "--version" in cmd:
+                    return subprocess.CompletedProcess(cmd,0,b"Lean (version 4.36.0, Release)",b"")
+                if "-o" in cmd:
+                    Path(cmd[cmd.index("-o")+1]).write_bytes(b"artifact")
+                    return subprocess.CompletedProcess(cmd,0,b"",b"")
+                if cmd[0].endswith("leanexport"+suffix):
+                    return subprocess.CompletedProcess(cmd,0,b'{"meta":{}}\n',b"")
+                config=json.loads(Path(cmd[1]).read_text())
+                self.assertTrue(config["unpermitted_axiom_hard_error"])
+                self.assertEqual(set(config["permitted_axioms"]),set(k.ALLOWED))
+                return subprocess.CompletedProcess(cmd,1,b"",b"rejected")
+            with patch.object(k,"installed_lean",return_value=(binary,"4.36.0")),patch.object(k.subprocess,"run",side_effect=run):
+                self.assertEqual(k.smoke()["smoke_test"],"not passed")
+
+
+if __name__=="__main__":
+    unittest.main()
