@@ -72,6 +72,14 @@ class PublicDataTests(unittest.TestCase):
             result = data.lmfdb_lookup("newform","11.2.a.a",allow_external=True)
         self.assertEqual(result["records"][0]["weight"],2)
         self.assertIn("/mf_newforms/",get.call_args.args[0])
+        self.assertIn("label=s11.2.a.a",get.call_args.args[0])
+
+    def test_lmfdb_non_json_responses(self):
+        for raw, message in [(b"", "empty response"), (b"<html>challenge</html>", "markup"), (b"invalid", "invalid JSON")]:
+            with self.subTest(raw=raw), patch.object(data,"retrieve",return_value=raw) as get:
+                with self.assertRaisesRegex(ValueError,message):
+                    data.lmfdb_lookup("newform","11.2.a.a",allow_external=True)
+                get.assert_called_once()
 
     def test_lmfdb_mismatch(self):
         with patch.object(data,"retrieve",return_value=b'{"data":[{"label":"50.4.a.d"}]}'):
@@ -118,6 +126,7 @@ class KernelTests(unittest.TestCase):
             binary.touch()
             binary.with_name("leanchecker.exe" if kernel.os.name=="nt" else "leanchecker").touch()
             def run(cmd,**kwargs):
+                self.assertEqual(kwargs["env"]["PATH"].split(kernel.os.pathsep)[0],str(binary.parent))
                 if "--version" in cmd:
                     return subprocess.CompletedProcess(cmd,0,b"Lean (version 4.36.0, Release)",b"")
                 if "-o" in cmd:
