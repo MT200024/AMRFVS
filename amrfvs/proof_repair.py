@@ -12,7 +12,7 @@ import tempfile
 
 from .axiom_audit import inspect
 from .error_analyzer import analyze
-from .lean_verifier import verify
+from .standalone_lean import verify
 
 IMPORTS = "import Lean\nimport Lean.LibrarySuggestions.Default\n\n"
 TARGET = "amrfvs_repair_lt_trans"
@@ -67,7 +67,6 @@ def run_case(toolchain, *, timeout=300):
     with tempfile.TemporaryDirectory(prefix="amrfvs-repair-") as directory:
         root = Path(directory)
         (root / "lean-toolchain").write_text(toolchain + "\n", encoding="utf-8")
-        (root / "lakefile.toml").write_text('name = "amrfvs_repair_benchmark"\n', encoding="utf-8")
 
         def check(filename, proof, audit=False):
             text = source(proof, audit=audit)
