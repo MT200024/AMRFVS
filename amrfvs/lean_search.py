@@ -95,6 +95,7 @@ def search(query, *, allow_external=False, limit=5, transport="python"):
             raise ValueError("LeanSearch response exceeds size limit.")
         data = json.loads(raw)
     except HTTPError as exc:
+        exc.close()
         raise ValueError(f"LeanSearch returned HTTP {exc.code}.") from None
     except (URLError, TimeoutError):
         raise ValueError("LeanSearch connection failed or timed out.") from None
