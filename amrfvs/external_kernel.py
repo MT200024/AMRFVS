@@ -23,6 +23,23 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def target_present(text):
+    """Confirm the selective export contains the named theorem, not just metadata."""
+    names=set()
+    theorem_names=[]
+    for line in text.splitlines():
+        obj=json.loads(line)
+        if not isinstance(obj,dict):
+            raise ValueError("Unexpected export record.")
+        name=obj.get("str")
+        if isinstance(name,dict) and name.get("pre")==0 and name.get("str")==TARGET:
+            names.add(obj.get("in"))
+        thm=obj.get("thm")
+        if isinstance(thm,dict):
+            theorem_names.append(thm.get("name"))
+    return any(type(n) is int and n in names for n in theorem_names)
+
+
 def smoke(*,timeout=300):
     if type(timeout) is not int or not 1<=timeout<=600:
         raise ValueError("Timeout must be 1-600 seconds.")
@@ -59,6 +76,8 @@ def smoke(*,timeout=300):
         exported=run([str(export),MODULE,"--",TARGET])
         if exported["returncode"]!=0 or not exported["stdout"].strip():
             return dict(report,export_error=exported["stderr"])
+        if not target_present(exported["stdout"]):
+            return dict(report,export_error="Expected theorem missing from export.")
         out=root/"proof.ndjson"
         out.write_bytes(exported["stdout"].encode("utf-8"))
         export_hash=digest(out)
