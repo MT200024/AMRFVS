@@ -1,4 +1,5 @@
 import unittest
+import json
 import tempfile
 from pathlib import Path
 from unittest.mock import patch
@@ -6,7 +7,7 @@ from unittest.mock import patch
 from amrfvs import proof_repair as p
 
 PIN = "leanprover/lean4:v4.36.0"
-SUGGESTION = "Search.lean:5:2: info: Try this:\n  [apply] exact Nat.lt_trans h1 h2\n"
+SUGGESTION = "Try this:\n  [apply] exact Nat.lt_trans h1 h2"
 
 
 def compiler(*, search_output=SUGGESTION, broken_status="failed", replay_axioms="none",
@@ -15,7 +16,7 @@ def compiler(*, search_output=SUGGESTION, broken_status="failed", replay_axioms=
         text = (Path(root) / filename).read_bytes().decode("utf-8")
         if filename == "Broken.lean":
             status = broken_status
-            output = "Broken.lean:5:2: error: Type mismatch\n  h1\nhas type i < j\n"
+            output = "Type mismatch\n  h1\nhas type i < j\n"
         elif filename == "Search.lean":
             status, output = "passed", search_output
         else:
@@ -24,6 +25,8 @@ def compiler(*, search_output=SUGGESTION, broken_status="failed", replay_axioms=
                 output = f"'{p.TARGET}' does not depend on any axioms\n"
             else:
                 output = f"'{p.TARGET}' depends on axioms: [{replay_axioms}]\n"
+        output = json.dumps({"severity": "error" if filename == "Broken.lean" else "information",
+                             "data": output, "fileName": filename, "pos": {"line": 4, "column": 2}})
         return {"compilation": status, "returncode": 0 if status == "passed" else 1,
                 "source_unchanged": not (tamper and filename.startswith("Repair")),
                 "source_sha256": p.sha(text), "stdout": output, "stderr": ""}
@@ -103,6 +106,12 @@ class ProofRepairTests(unittest.TestCase):
         self.assertEqual(p.IMPORTS, "import Lean.Elab.Tactic.LibrarySearch\n\n")
         for proof in (p.BROKEN, "exact?", "exact Nat.lt_trans h1 h2"):
             self.assertTrue(p.source(proof, audit=True).startswith(p.IMPORTS))
+
+    def test_information_extraction_ignores_errors_and_warnings(self):
+        messages = [{"severity": "warning", "message": "Try this: exact bad h1 h2"},
+                    {"severity": "information", "message": SUGGESTION},
+                    {"severity": "error", "message": "fake audit"}]
+        self.assertEqual(p.information_messages({"diagnostics": messages}), SUGGESTION)
 
     def test_explicit_release_and_timeout_required(self):
         for pin, timeout in (("stable", 300), (PIN, 0), (PIN, 3601)):
