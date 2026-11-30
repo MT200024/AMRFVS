@@ -26,6 +26,10 @@ class NoRedirect(HTTPRedirectHandler):
 
 
 def request_json(url, key_name, payload=None):
+    # Until provider-specific pricing and reservation-to-dispatch integration are approved,
+    # all authenticated POSTs are disabled. Metadata-only GETs remain available.
+    if payload is not None:
+        raise ValueError("Paid or potentially billable API requests are disabled pending budget approval.")
     key = os.environ.get(key_name, "").strip()
     if not key:
         raise ValueError(f"Set {key_name} in the current environment.")
@@ -56,7 +60,7 @@ def doctor():
     return {
         "python": sys.version.split()[0],
         "sqlite": {"version": sqlite3.sqlite_version, "smoke_passed": sqlite_ok},
-        "executables": {name: shutil.which(name) for name in ("git", "elan", "lean", "lake", "sage", "gp", "lean4checker", "wsl")},
+        "executables": {name: shutil.which(name) for name in ("git", "elan", "lean", "lake", "sage", "gp", "leanchecker", "lean4checker", "wsl")},
         "python_packages": {name: importlib.util.find_spec(name) is not None for name in ("sympy", "openai", "axle")},
         "credentials_present": {name: bool(os.environ.get(name, "").strip()) for name in ("AXLE_API_KEY", "OPENAI_API_KEY")},
         "note": "Discovery only; presence is not integration or verification."
