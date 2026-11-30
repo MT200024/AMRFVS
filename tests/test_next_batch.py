@@ -87,6 +87,10 @@ class NextBatchTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError,"missing"):
                     k.smoke()
 
+    def test_export_requires_target(self):
+        self.assertFalse(k.target_present('{"meta":{}}'))
+        self.assertFalse(k.target_present(json.dumps({"str":{"pre":0,"str":k.TARGET},"in":1})))
+    
     def test_external_rejection(self):
         with tempfile.TemporaryDirectory() as tmp:
             binary=Path(tmp)/"lean"
@@ -100,7 +104,7 @@ class NextBatchTests(unittest.TestCase):
                     Path(cmd[cmd.index("-o")+1]).write_bytes(b"artifact")
                     return subprocess.CompletedProcess(cmd,0,b"",b"")
                 if cmd[0].endswith("leanexport"+suffix):
-                    return subprocess.CompletedProcess(cmd,0,b'{"meta":{}}\n',b"")
+                    return subprocess.CompletedProcess(cmd,0,(json.dumps({"str":{"pre":0,"str":k.TARGET},"in":1})+"\n"+json.dumps({"thm":{"name":1,"type":2,"value":3}})+"\n").encode(),b"")
                 config=json.loads(Path(cmd[1]).read_text())
                 self.assertTrue(config["unpermitted_axiom_hard_error"])
                 self.assertEqual(set(config["permitted_axioms"]),set(k.ALLOWED))
