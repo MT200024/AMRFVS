@@ -4,6 +4,7 @@ No research files are sent. API keys are read only from the environment.
 Network calls occur only for explicitly requested service commands.
 """
 import argparse
+from contextlib import closing
 import importlib.util
 import json
 import os
@@ -49,7 +50,7 @@ def request_json(url, key_name, payload=None):
 
 
 def doctor():
-    with sqlite3.connect(":memory:") as db:
+    with closing(sqlite3.connect(":memory:")) as db:
         sqlite_ok = db.execute("SELECT 2 + 2").fetchone() == (4,)
     return {
         "python": sys.version.split()[0],
