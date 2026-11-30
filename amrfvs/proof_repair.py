@@ -47,6 +47,12 @@ def suggested_applications(stdout, stderr):
     return candidates[:5]
 
 
+def information_messages(diagnostics):
+    """Extract information messages only; retain raw streams in compilation reports."""
+    return "\n".join(d["message"] for d in diagnostics["diagnostics"]
+                     if d["severity"] == "information")
+
+
 def sha(text):
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
@@ -99,7 +105,7 @@ def run_case(toolchain, *, timeout=300, workspace_parent=None):
         if not (intact and search["compilation"] == "passed" and search["returncode"] == 0):
             result["reason"] = "Local exact? search did not compile successfully."
             return result
-        candidates = suggested_applications(search["stdout"], search["stderr"])
+        candidates = suggested_applications(information_messages(search_diagnostics), "")
         result["candidates"] = candidates
         if not candidates:
             result["reason"] = "No simple supported exact suggestion was found."
@@ -108,7 +114,7 @@ def run_case(toolchain, *, timeout=300, workspace_parent=None):
         result["stage"] = "replay_and_audit"
         for idx, candidate in enumerate(candidates, 1):
             replay, diagnostics, intact = check(f"Repair{idx}.lean", candidate["tactic"], audit=True)
-            audit = inspect(replay, [TARGET])
+            audit = inspect(dict(replay, stdout=information_messages(diagnostics), stderr=""), [TARGET])
             attempt = {"candidate": candidate, "compilation": replay,
                        "diagnostics": diagnostics, "axiom_audit": audit,
                        "statement_preserved_by_construction": intact}
