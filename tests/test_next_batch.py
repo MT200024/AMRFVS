@@ -91,7 +91,7 @@ class NextBatchTests(unittest.TestCase):
         self.assertFalse(k.target_present('{"meta":{}}'))
         self.assertFalse(k.target_present(json.dumps({"str":{"pre":0,"str":k.TARGET},"in":1})))
     
-    def test_external_rejection(self):
+    def run_external_case(self, *, axiom=None, checker_code=0, checker_stdout="Checked 39 declarations with no typechecker errors, 1 pretty printer errors: [\n    \"Unable to print axioms\",\n]\n"):
         with tempfile.TemporaryDirectory() as tmp:
             binary=Path(tmp)/"lean"
             suffix=".exe" if k.os.name=="nt" else ""
@@ -102,15 +102,36 @@ class NextBatchTests(unittest.TestCase):
                     return subprocess.CompletedProcess(cmd,0,b"Lean (version 4.36.0, Release)",b"")
                 if "-o" in cmd:
                     Path(cmd[cmd.index("-o")+1]).write_bytes(b"artifact")
-                    return subprocess.CompletedProcess(cmd,0,b"",b"")
+                    message = ("'"+k.TARGET+"' does not depend on any axioms" if axiom is None
+                               else "'"+k.TARGET+"' depends on axioms: ["+axiom+"]")
+                    diagnostic = json.dumps({"severity":"information","data":message})
+                    return subprocess.CompletedProcess(cmd,0,diagnostic.encode(),b"")
                 if cmd[0].endswith("leanexport"+suffix):
                     return subprocess.CompletedProcess(cmd,0,(json.dumps({"str":{"pre":0,"str":k.TARGET},"in":1})+"\n"+json.dumps({"thm":{"name":1,"type":2,"value":3}})+"\n").encode(),b"")
                 config=json.loads(Path(cmd[1]).read_text())
                 self.assertTrue(config["unpermitted_axiom_hard_error"])
                 self.assertEqual(set(config["permitted_axioms"]),set(k.ALLOWED))
-                return subprocess.CompletedProcess(cmd,1,b"",b"rejected")
+                return subprocess.CompletedProcess(cmd,checker_code,checker_stdout.encode(),b"")
             with patch.object(k,"installed_lean",return_value=(binary,"4.36.0")),patch.object(k.subprocess,"run",side_effect=run):
-                self.assertEqual(k.smoke()["smoke_test"],"not passed")
+                return k.smoke()
+
+    def test_external_rejection(self):
+        self.assertEqual(self.run_external_case(checker_code=1)["smoke_test"],"not passed")
+
+    def test_external_requires_approved_axioms(self):
+        result=self.run_external_case(axiom="sorryAx")
+        self.assertEqual(result["smoke_test"],"not passed")
+        self.assertEqual(result["independent_kernel_check"],"not performed")
+
+    def test_external_requires_positive_summary(self):
+        self.assertEqual(self.run_external_case(checker_stdout="")["smoke_test"],"not passed")
+
+    def test_external_keeps_pretty_printer_warning(self):
+        result=self.run_external_case()
+        self.assertEqual(result["smoke_test"],"passed")
+        self.assertEqual(result["axiom_audit"]["target_axiom_output_check"],"passed")
+        self.assertEqual(result["checked_declarations"],39)
+        self.assertTrue(result["pretty_printer_warning"])
 
 
 if __name__=="__main__":
