@@ -70,6 +70,20 @@ class NextBatchTests(unittest.TestCase):
                 "axiom_audit":{"target_axiom_output_check":"passed"},"replay":{"returncode":0}}),encoding="utf-8")
             self.assertEqual(v.summarize([path])["consistent_count"],1)
 
+    def test_report_external_requires_same_source_audit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/"report.json"
+            data={"checker":"nanoda_bin","independent_kernel_check":"passed","checker_output":{"returncode":0},
+                  "artifacts_unchanged":True,"checked_declarations":39,"source_sha256":"a"*64}
+            path.write_text(json.dumps(data),encoding="utf-8")
+            self.assertEqual(v.summarize([path])["consistent_count"],0)
+            data["axiom_audit"]={"source_sha256":"b"*64,"target_axiom_output_check":"passed"}
+            path.write_text(json.dumps(data),encoding="utf-8")
+            self.assertEqual(v.summarize([path])["consistent_count"],0)
+            data["axiom_audit"]["source_sha256"]=data["source_sha256"]
+            path.write_text(json.dumps(data),encoding="utf-8")
+            self.assertEqual(v.summarize([path])["consistent_count"],1)
+
     def test_latex_exclusive(self):
         with tempfile.TemporaryDirectory() as tmp:
             path=Path(tmp)/"note.tex"
