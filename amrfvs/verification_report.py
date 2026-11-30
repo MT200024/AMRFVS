@@ -37,7 +37,11 @@ def summarize(paths):
         elif obj.get("checker")=="nanoda_bin":
             kind="external_kernel"
             ok=(obj.get("independent_kernel_check")=="passed" and obj.get("checker_output",{}).get("returncode")==0
-                and obj.get("artifacts_unchanged") is True)
+                and obj.get("artifacts_unchanged") is True
+                and type(obj.get("checked_declarations")) is int and obj["checked_declarations"]>0
+                and obj.get("axiom_audit",{}).get("target_axiom_output_check")=="passed"
+                and obj.get("axiom_audit",{}).get("source_sha256")==obj.get("source_sha256")
+                and isinstance(obj.get("source_sha256"),str))
         elif "kernel_replay" in obj:
             kind="kernel_replay"
             ok=(obj.get("kernel_replay")=="passed" and obj.get("axiom_audit",{}).get("target_axiom_output_check")=="passed"
