@@ -42,6 +42,7 @@ def request_json(url, key_name, payload=None):
             raise ValueError("Service response exceeds size limit.")
         return json.loads(raw)
     except HTTPError as exc:
+        exc.close()
         raise ValueError(f"Service returned HTTP {exc.code}; inspect account, permissions or availability.") from None
     except (URLError, TimeoutError):
         raise ValueError("Service connection failed or timed out.") from None
