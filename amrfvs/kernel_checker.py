@@ -35,6 +35,8 @@ def smoke(toolchain, *, timeout=120):
     for key in ("LEAN_PATH","LEAN_SRC_PATH","LEAN_SYSROOT","ELAN_TOOLCHAIN","AXLE_API_KEY",
                 "OPENAI_API_KEY","GH_TOKEN","GITHUB_TOKEN"):
         env.pop(key,None)
+    # leanchecker invokes lean to locate its sysroot; use the same installed release.
+    env["PATH"] = str(binary.parent) + os.pathsep + env.get("PATH", "")
     with tempfile.TemporaryDirectory(prefix="amrfvs-kernel-") as tmp:
         root = Path(tmp).resolve()
         path = root/(MODULE+".lean")
