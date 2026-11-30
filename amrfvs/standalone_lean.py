@@ -41,27 +41,29 @@ def verify(project, source, *, trusted=False, timeout=300):
     # Do not pass research API credentials into the public benchmark.
     for key in ("AXLE_API_KEY", "OPENAI_API_KEY", "GH_TOKEN", "GITHUB_TOKEN"):
         env.pop(key, None)
-    command = [str(binary), "./" + path.relative_to(root).as_posix()]
+    command = [str(binary), "--json", str(path)]
     before = hashlib.sha256(path.read_bytes()).hexdigest()
     report = {"environment": {"project": str(root), "toolchain": pin, "lean": str(binary),
-                              "execution_mode": "direct-installed-release", "manifest_sha256": None},
+                              "execution_mode": "direct-installed-release-json", "manifest_sha256": None},
               "source": path.relative_to(root).as_posix(), "source_sha256": before,
               "command": command, "axiom_audit": "not performed",
               "manuscript_fidelity": "not assessed", "mathematical_certification": "not assessed"}
     phase = "version"
     try:
-        opts = dict(cwd=root, env=env, capture_output=True, text=True,
-                    encoding="utf-8", errors="strict", timeout=timeout,
-                    shell=False, check=False, stdin=subprocess.DEVNULL)
+        opts = dict(env=env, capture_output=True, timeout=timeout,
+                    shell=False, check=False)
         info = subprocess.run([str(binary), "--version"], **opts)
-        report["environment"]["lean_version_output"] = info.stdout.strip()
-        if info.returncode != 0 or not re.search(r"\bversion " + re.escape(version) + r"(?=[,\s)])", info.stdout):
-            report.update(returncode=None, stdout=info.stdout, stderr=info.stderr,
+        version_stdout = info.stdout.decode("utf-8", errors="strict")
+        version_stderr = info.stderr.decode("utf-8", errors="strict")
+        report["environment"]["lean_version_output"] = version_stdout.strip()
+        if info.returncode != 0 or not re.search(r"\bversion " + re.escape(version) + r"(?=[,\s)])", version_stdout):
+            report.update(returncode=None, stdout=version_stdout, stderr=version_stderr,
                           compilation="invalidated", failure_phase=phase)
         else:
             phase = "compile"
             result = subprocess.run(command, **opts)
-            report.update(returncode=result.returncode, stdout=result.stdout, stderr=result.stderr,
+            report.update(returncode=result.returncode, stdout=result.stdout.decode("utf-8", errors="strict"),
+                          stderr=result.stderr.decode("utf-8", errors="strict"),
                           compilation="passed" if result.returncode == 0 else "failed")
     except subprocess.TimeoutExpired:
         report.update(returncode=None, stdout="", stderr=f"Direct Lean {phase} timed out.",
