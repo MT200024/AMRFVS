@@ -20,25 +20,26 @@ class StandaloneLeanTests(unittest.TestCase):
         self.binary.touch()
 
     def test_direct_version_and_compilation(self):
-        version = subprocess.CompletedProcess([], 0, "Lean (version 4.36.0, Release)", "")
-        compilation = subprocess.CompletedProcess([], 1, "Type mismatch: n ≠ 0", "")
+        version = subprocess.CompletedProcess([], 0, b"Lean (version 4.36.0, Release)", b"")
+        compilation = subprocess.CompletedProcess([], 1, "Type mismatch: n ≠ 0".encode("utf-8"), b"")
         with patch.object(s, "installed_lean", return_value=(self.binary, "4.36.0")), \
                 patch.object(s.subprocess, "run", side_effect=[version, compilation]) as run, \
                 patch.dict(s.os.environ, {"LEAN_PATH": "foreign", "AXLE_API_KEY": "test-only"}):
             result = s.verify(self.root, "Demo.lean", trusted=True)
         self.assertEqual(result["compilation"], "failed")
         self.assertEqual(result["returncode"], 1)
-        self.assertEqual(result["stdout"], compilation.stdout)
+        self.assertEqual(result["stdout"], compilation.stdout.decode("utf-8"))
         self.assertTrue(result["source_unchanged"])
         self.assertEqual(run.call_args_list[0].args[0], [str(self.binary), "--version"])
-        self.assertEqual(run.call_args_list[1].args[0], [str(self.binary), "./Demo.lean"])
+        self.assertEqual(run.call_args_list[1].args[0], [str(self.binary), "--json", str((self.root / "Demo.lean").resolve())])
         self.assertNotIn("LEAN_PATH", run.call_args.kwargs["env"])
         self.assertNotIn("AXLE_API_KEY", run.call_args.kwargs["env"])
-        self.assertEqual(run.call_args.kwargs["stdin"], subprocess.DEVNULL)
+        self.assertNotIn("text", run.call_args.kwargs)
+        self.assertNotIn("cwd", run.call_args.kwargs)
 
     def test_wrong_version_fails_closed(self):
         with patch.object(s, "installed_lean", return_value=(self.binary, "4.36.0")), \
-                patch.object(s.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, "Lean (version 4.36.01, Release)", "")) as run:
+                patch.object(s.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, b"Lean (version 4.36.01, Release)", b"")) as run:
             result = s.verify(self.root, "Demo.lean", trusted=True)
         self.assertEqual(result["compilation"], "invalidated")
         self.assertEqual(result["failure_phase"], "version")
@@ -46,7 +47,7 @@ class StandaloneLeanTests(unittest.TestCase):
 
     def test_timeout_distinguishes_phase(self):
         with patch.object(s, "installed_lean", return_value=(self.binary, "4.36.0")), \
-                patch.object(s.subprocess, "run", side_effect=[subprocess.CompletedProcess([], 0, "Lean (version 4.36.0, Release)", ""), subprocess.TimeoutExpired("lean", 1)]):
+                patch.object(s.subprocess, "run", side_effect=[subprocess.CompletedProcess([], 0, b"Lean (version 4.36.0, Release)", b""), subprocess.TimeoutExpired("lean", 1)]):
             result = s.verify(self.root, "Demo.lean", trusted=True, timeout=1)
         self.assertEqual(result["compilation"], "timeout")
         self.assertEqual(result["failure_phase"], "compile")
