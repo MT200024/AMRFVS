@@ -49,9 +49,10 @@ def retrieve(url, *, database):
 
 
 def arxiv_parse(raw):
-    if b"<!DOCTYPE" in raw.upper() or b"<!ENTITY" in raw.upper():
+    text = raw.decode("utf-8", errors="strict")
+    if "\x00" in text or "<!DOCTYPE" in text.upper() or "<!ENTITY" in text.upper():
         raise ValueError("XML declarations not supported.")
-    root = ET.fromstring(raw)
+    root = ET.fromstring(text)
     if root.tag != ATOM+"feed":
         raise ValueError("Unexpected arXiv response.")
     result = []
