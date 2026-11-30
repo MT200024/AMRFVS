@@ -14,7 +14,7 @@ from .axiom_audit import inspect
 from .error_analyzer import analyze
 from .standalone_lean import verify
 
-IMPORTS = "import Lean\nimport Lean.LibrarySuggestions.Default\n\n"
+IMPORTS = "import Lean.Elab.Tactic.LibrarySearch\n\n"
 TARGET = "amrfvs_repair_lt_trans"
 STATEMENT = "theorem " + TARGET + " (i j k : Nat) (h1 : i < j) (h2 : j < k) : i < k"
 BROKEN = "exact h1"
@@ -51,7 +51,7 @@ def sha(text):
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-def run_case(toolchain, *, timeout=300):
+def run_case(toolchain, *, timeout=300, workspace_parent=None):
     if not isinstance(toolchain, str) or not TOOLCHAIN.fullmatch(toolchain):
         raise ValueError("Supply an explicit Lean release toolchain.")
     if type(timeout) is not int or not 1 <= timeout <= 3600:
@@ -64,7 +64,11 @@ def run_case(toolchain, *, timeout=300):
               "attempts": [], "manuscript_fidelity": "not assessed",
               "mathematical_certification": "not assessed",
               "scope": "Fixed public example; not a general repair engine or independent kernel audit."}
-    with tempfile.TemporaryDirectory(prefix="amrfvs-repair-") as directory:
+    if workspace_parent is not None:
+        workspace_parent = Path(workspace_parent).resolve(strict=True)
+        if not workspace_parent.is_dir():
+            raise ValueError("Workspace parent must be an existing directory.")
+    with tempfile.TemporaryDirectory(prefix="amrfvs-repair-", dir=workspace_parent) as directory:
         root = Path(directory)
         (root / "lean-toolchain").write_text(toolchain + "\n", encoding="utf-8")
 
@@ -127,9 +131,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--toolchain", required=True)
     parser.add_argument("--timeout", type=int, default=300, help="Per Lean invocation timeout in seconds.")
+    parser.add_argument("--workspace-parent", help="Existing directory for the disposable benchmark workspace.")
     args = parser.parse_args()
     try:
-        result = run_case(args.toolchain, timeout=args.timeout)
+        result = run_case(args.toolchain, timeout=args.timeout, workspace_parent=args.workspace_parent)
         print(json.dumps(result, indent=2, ensure_ascii=True))
         return 0 if result["benchmark_status"] == "passed" else 1
     except (OSError, ValueError) as exc:
