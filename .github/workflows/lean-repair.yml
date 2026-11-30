@@ -7,6 +7,8 @@ on:
       - 'amrfvs/standalone_lean.py'
       - 'amrfvs/lean_lsp.py'
       - 'amrfvs/kernel_checker.py'
+      - 'amrfvs/external_kernel.py'
+      - 'tests/test_next_batch.py'
       - 'amrfvs/cost_controller.py'
       - 'tests/test_research_infrastructure.py'
       - 'amrfvs/lean_verifier.py'
@@ -59,6 +61,12 @@ jobs:
         run: |
           set -o pipefail
           python -m amrfvs.kernel_checker --toolchain leanprover/lean4:${{ matrix.lean }} --timeout 300 | tee kernel-report.json
+      - name: Run independent Nanoda kernel benchmark
+        if: matrix.lean == 'v4.36.0' && steps.install.outcome == 'success' && !cancelled()
+        shell: bash
+        run: |
+          set -o pipefail
+          python -m amrfvs.external_kernel --timeout 300 | tee external-kernel-report.json
       - name: Run offline budget simulation
         if: steps.install.outcome == 'success' && !cancelled()
         run: python -m amrfvs.cost_controller smoke
@@ -70,4 +78,5 @@ jobs:
             repair-report.json
             lsp-report.json
             kernel-report.json
+            external-kernel-report.json
           if-no-files-found: ignore
