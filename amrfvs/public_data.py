@@ -31,12 +31,19 @@ def retrieve(url, *, database):
         if row:
             time.sleep(max(0, min(3, 3-(time.time()-row[0]))))
         try:
+            is_lmfdb = url.startswith(LMFDB)
             request = Request(url, headers={"User-Agent": "AMRFVS/0.3 (one-shot public research metadata)",
-                                            "Accept": "application/atom+xml, application/json"})
+                                            "Accept": "application/json" if is_lmfdb else "application/atom+xml"})
             with build_opener(NoRedirect()).open(request, timeout=45) as response:
                 raw = response.read(MAX_BYTES+1)
+                media = response.headers.get_content_type()
+                status = response.status
             if len(raw)>MAX_BYTES:
                 raise ValueError("Public response too large.")
+            if is_lmfdb and media in ("text/html", "application/xhtml+xml"):
+                raise ValueError(f"LMFDB returned HTTP {status} with {media}, not JSON. "
+                                 "The service may be presenting an access challenge or an error page; "
+                                 "use the official API or contact LMFDB support. No automatic retry.")
             return raw
         except HTTPError as exc:
             exc.close()
@@ -93,8 +100,16 @@ def lmfdb_lookup(kind, label, *, allow_external=False, database="state/public_ap
     table, key, pattern = tables[kind]
     if not isinstance(label,str) or len(label)>80 or not re.fullmatch(pattern,label):
         raise ValueError("Invalid LMFDB label.")
-    url = LMFDB+table+"/?"+urlencode({key:label,"_format":"json"})
-    obj = json.loads(retrieve(url, database=database))
+    url = LMFDB+table+"/?"+urlencode({key:"s"+label,"_format":"json"})
+    raw = retrieve(url, database=database)
+    if not raw.strip():
+        raise ValueError("LMFDB returned an empty response; no data retrieved.")
+    if raw.lstrip().startswith(b"<"):
+        raise ValueError("LMFDB returned markup instead of JSON; access challenge or server error possible. No retry.")
+    try:
+        obj = json.loads(raw)
+    except (UnicodeError, json.JSONDecodeError):
+        raise ValueError("LMFDB returned invalid JSON; no mathematical data accepted.") from None
     if not isinstance(obj,dict) or not isinstance(obj.get("data"),list):
         raise ValueError("Unexpected LMFDB response.")
     rows = obj["data"]
