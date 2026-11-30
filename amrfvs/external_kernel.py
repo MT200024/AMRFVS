@@ -1,0 +1,89 @@
+"""Check a fixed public theorem with bundled leanexport and independent Rust Nanoda.
+
+Lean 4.36.0 only for this initial benchmark; no downloaded code or project imports.
+"""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import tempfile
+from .standalone_lean import installed_lean
+
+PIN="leanprover/lean4:v4.36.0"
+MODULE="AMRFVSExternal"
+TARGET="amrfvs_external"
+SOURCE="theorem "+TARGET+" (n : Nat) : n + 0 = n := Nat.add_zero n\n"
+ALLOWED=["propext","Classical.choice","Quot.sound"]
+
+
+def digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def smoke(*,timeout=300):
+    if type(timeout) is not int or not 1<=timeout<=600:
+        raise ValueError("Timeout must be 1-600 seconds.")
+    lean,version=installed_lean(PIN)
+    suffix=".exe" if os.name=="nt" else ""
+    export=lean.with_name("leanexport"+suffix)
+    nanoda=lean.with_name("nanoda_bin"+suffix)
+    if not export.is_file() or not nanoda.is_file():
+        raise ValueError("Bundled leanexport or nanoda_bin missing; use the pinned Linux CI benchmark.")
+    env=dict(os.environ)
+    for key in ("LEAN_PATH","LEAN_SYSROOT","LEAN_SRC_PATH","ELAN_TOOLCHAIN","AXLE_API_KEY","OPENAI_API_KEY","GH_TOKEN","GITHUB_TOKEN"):
+        env.pop(key,None)
+    env["PATH"]=str(lean.parent)+os.pathsep+env.get("PATH","")
+    def run(cmd):
+        p=subprocess.run(cmd,env=env,capture_output=True,timeout=timeout,check=False)
+        return {"returncode":p.returncode,"stdout":p.stdout.decode("utf-8"),"stderr":p.stderr.decode("utf-8")}
+    info=run([str(lean),"--version"])
+    if info["returncode"]!=0 or not re.search(r"\bversion "+re.escape(version)+r"(?=[,\s)])",info["stdout"]):
+        raise ValueError("Lean version mismatch.")
+    with tempfile.TemporaryDirectory(prefix="amrfvs-external-") as tmp:
+        root=Path(tmp).resolve()
+        source=root/(MODULE+".lean")
+        artifact=root/(MODULE+".olean")
+        source.write_bytes(SOURCE.encode("utf-8"))
+        before=digest(source)
+        compiled=run([str(lean),"--json","--root="+str(root),"-o",str(artifact),str(source)])
+        report={"toolchain":PIN,"source_sha256":before,"compilation":compiled,
+                "smoke_test":"not passed","independent_kernel_check":"not performed",
+                "mathematical_certification":"not assessed"}
+        if compiled["returncode"]!=0 or not artifact.is_file() or digest(source)!=before:
+            return report
+        artifact_hash=digest(artifact)
+        env["LEAN_PATH"]=str(root)
+        exported=run([str(export),MODULE,"--",TARGET])
+        if exported["returncode"]!=0 or not exported["stdout"].strip():
+            return dict(report,export_error=exported["stderr"])
+        out=root/"proof.ndjson"
+        out.write_bytes(exported["stdout"].encode("utf-8"))
+        export_hash=digest(out)
+        config={"export_file_path":str(out),"use_stdin":False,"permitted_axioms":ALLOWED,
+                "unpermitted_axiom_hard_error":True,"nat_extension":True,"string_extension":True,
+                "print_success_message":True}
+        config_path=root/"nanoda.json"
+        config_path.write_text(json.dumps(config),encoding="utf-8")
+        check=run([str(nanoda),str(config_path)])
+        unchanged=digest(out)==export_hash and digest(artifact)==artifact_hash and digest(source)==before
+        passed=check["returncode"]==0 and unchanged
+        return dict(report,smoke_test="passed" if passed else "not passed",
+                    independent_kernel_check="passed" if passed else "not passed",
+                    checker="nanoda_bin",checker_output=check,export_sha256=export_hash,
+                    olean_sha256=artifact_hash,allowed_axioms=ALLOWED,artifacts_unchanged=unchanged,
+                    scope="Fixed trusted source and selective export; not arbitrary project certification.")
+
+
+if __name__=="__main__":
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--timeout",type=int,default=300)
+    args=p.parse_args()
+    try:
+        result=smoke(timeout=args.timeout)
+        print(json.dumps(result,indent=2))
+        raise SystemExit(int(result["smoke_test"]!="passed"))
+    except (ValueError,OSError,subprocess.TimeoutExpired) as exc:
+        p.exit(1,f"AMRFVS: {exc}\n")
