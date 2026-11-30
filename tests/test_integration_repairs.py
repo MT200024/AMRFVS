@@ -29,11 +29,21 @@ class RepairTests(unittest.TestCase):
 
     def test_forbidden_no_automatic_retry(self):
         with patch.object(s, "build_opener") as opener, patch.object(s, "powershell_request") as ps:
-            opener.return_value.open.side_effect = HTTPError(s.ENDPOINT, 403, "Forbidden", {}, None)
+            body = io.BytesIO(b"Forbidden")
+            opener.return_value.open.side_effect = HTTPError(s.ENDPOINT, 403, "Forbidden", {}, body)
             with self.assertRaisesRegex(ValueError, "HTTP 403"):
                 s.search(s.PUBLIC_EXAMPLE, allow_external=True)
             ps.assert_not_called()
             opener.return_value.open.assert_called_once()
+            self.assertTrue(body.closed)
+
+    def test_service_http_error_response_closed(self):
+        with patch.dict(i.os.environ, {"AXLE_API_KEY": "test-only"}), patch.object(i, "build_opener") as opener:
+            body = io.BytesIO(b"Too many requests")
+            opener.return_value.open.side_effect = HTTPError(i.AXLE, 429, "Too many requests", {}, body)
+            with self.assertRaisesRegex(ValueError, "HTTP 429"):
+                i.request_json(i.AXLE + "/v1/environments", "AXLE_API_KEY")
+            self.assertTrue(body.closed)
 
     def test_powershell_requires_permission(self):
         with patch.object(s, "powershell_request") as ps:
