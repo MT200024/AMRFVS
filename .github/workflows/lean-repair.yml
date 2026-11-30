@@ -1,0 +1,46 @@
+name: AMRFVS real Lean repair benchmark
+on:
+  workflow_dispatch:
+  push:
+    branches: [development-v0.3]
+    paths:
+      - 'amrfvs/proof_repair.py'
+      - 'amrfvs/lean_verifier.py'
+      - 'amrfvs/axiom_audit.py'
+      - 'amrfvs/error_analyzer.py'
+      - '.github/workflows/lean-repair.yml'
+permissions:
+  contents: read
+jobs:
+  real-lean:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned elan and Lean
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          cd "$work"
+          curl --fail --silent --show-error --location --max-time 120 https://github.com/leanprover/elan/releases/download/v4.4.0/elan-x86_64-unknown-linux-gnu.tar.gz -o elan.tar.gz
+          tar xzf elan.tar.gz
+          ./elan-init -y --default-toolchain none --no-modify-path
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.36.0
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Run real proof-repair benchmark
+        shell: bash
+        run: |
+          set -o pipefail
+          python -m amrfvs.proof_repair --toolchain leanprover/lean4:v4.36.0 --timeout 300 | tee repair-report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: public-repair-benchmark-report
+          path: repair-report.json
+          if-no-files-found: ignore
