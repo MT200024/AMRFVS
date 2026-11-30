@@ -1,4 +1,5 @@
 import unittest
+import tempfile
 from pathlib import Path
 from unittest.mock import patch
 
@@ -86,6 +87,22 @@ class ProofRepairTests(unittest.TestCase):
     def test_changed_source_rejected(self):
         with patch.object(p, "verify", side_effect=compiler(tamper=True)):
             self.assertEqual(p.run_case(PIN)["benchmark_status"], "not passed")
+
+    def test_workspace_parent_is_used_and_cleaned(self):
+        with tempfile.TemporaryDirectory() as parent:
+            parent = Path(parent).resolve()
+            with patch.object(p, "verify", side_effect=compiler()) as call:
+                result = p.run_case(PIN, workspace_parent=parent)
+            self.assertEqual(result["benchmark_status"], "passed")
+            workspace = Path(call.call_args_list[0].args[0])
+            self.assertEqual(workspace.parent, parent)
+            self.assertFalse(workspace.exists())
+            self.assertEqual(list(parent.iterdir()), [])
+
+    def test_narrow_import_shared_by_all_stages(self):
+        self.assertEqual(p.IMPORTS, "import Lean.Elab.Tactic.LibrarySearch\n\n")
+        for proof in (p.BROKEN, "exact?", "exact Nat.lt_trans h1 h2"):
+            self.assertTrue(p.source(proof, audit=True).startswith(p.IMPORTS))
 
     def test_explicit_release_and_timeout_required(self):
         for pin, timeout in (("stable", 300), (PIN, 0), (PIN, 3601)):
