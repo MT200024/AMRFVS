@@ -4,6 +4,11 @@ on:
   pull_request:
     paths:
       - 'amrfvs/proof_repair.py'
+      - 'amrfvs/local_repair.py'
+      - 'amrfvs/research_controller.py'
+      - 'amrfvs/conjecture_search.py'
+      - 'amrfvs/proof_developer.py'
+      - 'tests/test_unified_research.py'
       - 'amrfvs/standalone_lean.py'
       - 'amrfvs/lean_lsp.py'
       - 'amrfvs/kernel_checker.py'
@@ -67,6 +72,16 @@ jobs:
         run: |
           set -o pipefail
           python -m amrfvs.external_kernel --timeout 300 | tee external-kernel-report.json
+      - name: Unified controller live local benchmark
+        if: matrix.lean == 'v4.36.0' && steps.install.outcome == 'success' && !cancelled()
+        shell: bash
+        run: |
+          python -m amrfvs.research_controller demo --output state/runs --run-id integration --toolchain leanprover/lean4:v4.36.0 --timeout 300
+      - name: Reusable proof repair on Lean 4.34
+        if: matrix.lean == 'v4.34.0' && steps.install.outcome == 'success' && !cancelled()
+        shell: bash
+        run: |
+          python -m amrfvs.local_repair --toolchain leanprover/lean4:v4.34.0 --timeout 120
       - name: Run offline budget simulation
         if: steps.install.outcome == 'success' && !cancelled()
         run: python -m amrfvs.cost_controller smoke
@@ -79,4 +94,5 @@ jobs:
             lsp-report.json
             kernel-report.json
             external-kernel-report.json
+            state/runs/integration/
           if-no-files-found: ignore
