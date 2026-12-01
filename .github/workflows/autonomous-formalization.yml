@@ -1,0 +1,72 @@
+name: AMRFVS autonomous formalization
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'amrfvs/autonomous_controller.py'
+      - 'amrfvs/proof_task_queue.py'
+      - 'amrfvs/external_kernel.py'
+      - 'tests/test_autonomous_controller.py'
+      - '.github/workflows/autonomous-formalization.yml'
+permissions:
+  contents: read
+concurrency:
+  group: autonomous-formalization-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  autonomous:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        lean: ['v4.34.0', 'v4.36.0']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned Lean
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          cd "$work"
+          curl --fail --silent --show-error --location --max-time 120 https://github.com/leanprover/elan/releases/download/v4.4.0/elan-x86_64-unknown-linux-gnu.tar.gz -o elan.tar.gz
+          tar xzf elan.tar.gz
+          ./elan-init -y --default-toolchain none --no-modify-path
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:${{ matrix.lean }}
+      - name: Initialize persistent queue and checkpoint
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m amrfvs.autonomous_controller init-demo --directory state/autonomous --toolchain leanprover/lean4:${{ matrix.lean }}
+          set +e
+          python -m amrfvs.autonomous_controller run --directory state/autonomous --trusted --timeout 120 --max-steps 2 > checkpoint.json
+          rc=$?
+          set -e
+          test "$rc" = 1
+          python -c 'import json; r=json.load(open("checkpoint.json")); assert r["steps_this_run"]==2 and not r["combined_formal_source_verified"]'
+      - name: Resume and complete automatically
+        shell: bash
+        run: |
+          set -o pipefail
+          python -m amrfvs.autonomous_controller run --directory state/autonomous --trusted --timeout 180 | tee completed.json
+      - name: Check completed source and no duplicated work
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m amrfvs.autonomous_controller run --directory state/autonomous --trusted --timeout 180 > resumed.json
+          python -c 'import json; r=json.load(open("resumed.json")); assert r["verified_formal_targets"]==r["total_tasks"]==4 and r["combined_formal_source_verified"] and r["steps_this_run"]==0; assert not r["independent_check_required"] or r["final_replay"]["independent_kernel_check"]=="passed"'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: autonomous-public-${{ matrix.lean }}
+          path: |
+            checkpoint.json
+            completed.json
+            resumed.json
+            state/autonomous/Verified.lean
+          if-no-files-found: ignore
