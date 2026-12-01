@@ -4,6 +4,11 @@ on:
   pull_request:
     paths:
       - 'amrfvs/autonomous_controller.py'
+      - 'amrfvs/manuscript_reader.py'
+      - 'amrfvs/autoformalizer.py'
+      - 'amrfvs/lean_declaration_index.py'
+      - 'amrfvs/reuse_audit.py'
+      - 'tests/test_autoformalizer.py'
       - 'amrfvs/proof_task_queue.py'
       - 'amrfvs/external_kernel.py'
       - 'tests/test_autonomous_controller.py'
@@ -60,6 +65,45 @@ jobs:
           set -euo pipefail
           python -m amrfvs.autonomous_controller run --directory state/autonomous --trusted --timeout 180 > resumed.json
           python -c 'import json; r=json.load(open("resumed.json")); assert r["verified_formal_targets"]==r["total_tasks"]==4 and r["combined_formal_source_verified"] and r["steps_this_run"]==0; assert not r["independent_check_required"] or r["final_replay"]["independent_kernel_check"]=="passed"'
+      - name: Translate public LaTeX and automatically prove candidates
+        if: matrix.lean == 'v4.34.0'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p state/translation
+          cat > state/translation/demo.tex <<'EOF'
+          \newtheorem{mylemma}{Lemma}
+          \begin{document}
+          \begin{mylemma}\label[lemma]{lem:addzero}
+          For every $n\in\mathbb{N}$, $n+0=n$.
+          \end{mylemma}
+          \begin{theorem}\label{thm:commute}
+          For all $a,b\in\mathbb{N}$, $a+b=b+a$.
+          \end{theorem}
+          \end{document}
+          EOF
+          python -m amrfvs.autoformalizer state/translation/demo.tex --toolchain leanprover/lean4:v4.34.0 --output state/translation/plan.json --queue state/translation/queue
+          python -m amrfvs.autonomous_controller run --directory state/translation/queue --trusted --timeout 120 > state/translation/result.json
+          python -c 'import json; r=json.load(open("state/translation/result.json")); assert r["verified_formal_targets"]==r["total_tasks"]==2 and r["combined_formal_source_verified"] and r["mathematical_certification"]=="not assessed"'
+      - name: Audit existing declarations in a minimal pinned Lake project
+        if: matrix.lean == 'v4.34.0'
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$HOME/.elan/bin:$PATH"
+          mkdir -p state/reuse-demo
+          cat > state/reuse-demo/lakefile.toml <<'EOF'
+          name = "reuse_demo"
+          version = "0.1.0"
+          defaultTargets = ["ReuseDemo"]
+          [[lean_lib]]
+          name = "ReuseDemo"
+          EOF
+          printf '%s\n' 'leanprover/lean4:v4.34.0' > state/reuse-demo/lean-toolchain
+          printf '%s\n' 'theorem reuse_demo_add_zero (n : Nat) : n + 0 = n := Nat.add_zero n' > state/reuse-demo/ReuseDemo.lean
+          (cd state/reuse-demo && lake build)
+          printf '%s\n' '["reuse_demo_add_zero"]' > state/reuse-demo-names.json
+          python -m amrfvs.reuse_audit --checkout state/reuse-demo --module ReuseDemo --names state/reuse-demo-names.json --output state/reuse-demo-audit.json --trusted
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -69,4 +113,7 @@ jobs:
             completed.json
             resumed.json
             state/autonomous/Verified.lean
+            state/translation/plan.json
+            state/translation/result.json
+            state/reuse-demo-audit.json
           if-no-files-found: ignore
