@@ -25,7 +25,7 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def target_present(text):
+def target_present(text, target=TARGET):
     """Confirm the selective export contains the named theorem, not just metadata."""
     names=set()
     theorem_names=[]
@@ -34,7 +34,7 @@ def target_present(text):
         if not isinstance(obj,dict):
             raise ValueError("Unexpected export record.")
         name=obj.get("str")
-        if isinstance(name,dict) and name.get("pre")==0 and name.get("str")==TARGET:
+        if isinstance(name,dict) and name.get("pre")==0 and name.get("str")==target:
             names.add(obj.get("in"))
         thm=obj.get("thm")
         if isinstance(thm,dict):
@@ -42,7 +42,18 @@ def target_present(text):
     return any(type(n) is int and n in names for n in theorem_names)
 
 
-def smoke(*,timeout=300):
+def check_source(source_text, target, *, trusted=False, timeout=300):
+    """Independent selective check of an explicitly trusted standalone source.
+
+    Caller includes the exact target axiom query; only unqualified names supported.
+    Lean source may execute code; this is not a sandbox.
+    """
+    if trusted is not True:
+        raise ValueError("Explicit trust required for Lean source execution.")
+    if not isinstance(target,str) or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*",target):
+        raise ValueError("An unqualified conventional theorem name is required.")
+    if not isinstance(source_text,str) or len(source_text)>500000:
+        raise ValueError("Invalid or oversized source.")
     if type(timeout) is not int or not 1<=timeout<=600:
         raise ValueError("Timeout must be 1-600 seconds.")
     lean,version=installed_lean(PIN)
@@ -65,7 +76,7 @@ def smoke(*,timeout=300):
         root=Path(tmp).resolve()
         source=root/(MODULE+".lean")
         artifact=root/(MODULE+".olean")
-        source.write_bytes(SOURCE.encode("utf-8"))
+        source.write_bytes(source_text.encode("utf-8"))
         before=digest(source)
         compiled=run([str(lean),"--json","--root="+str(root),"-o",str(artifact),str(source)])
         report={"toolchain":PIN,"source_sha256":before,"compilation":compiled,
@@ -76,7 +87,7 @@ def smoke(*,timeout=300):
                             compilation="passed" if compiled["returncode"]==0 else "failed")
         messages="\n".join(d["message"] for d in diagnostics["diagnostics"] if d["severity"]=="information")
         audit=inspect(dict(compiled,stdout=messages,stderr="",source_sha256=before,
-                           source_unchanged=intact,compilation="passed" if compiled["returncode"]==0 else "failed"),[TARGET])
+                           source_unchanged=intact,compilation="passed" if compiled["returncode"]==0 else "failed"),[target])
         report["axiom_audit"]=audit
         if (not intact or compiled["returncode"]!=0 or not artifact.is_file()
                 or not artifact.stat().st_size or audit["target_axiom_output_check"]!="passed"
@@ -84,10 +95,10 @@ def smoke(*,timeout=300):
             return report
         artifact_hash=digest(artifact)
         env["LEAN_PATH"]=str(root)
-        exported=run([str(export),MODULE,"--",TARGET])
+        exported=run([str(export),MODULE,"--",target])
         if exported["returncode"]!=0 or not exported["stdout"].strip():
             return dict(report,export_error=exported["stderr"])
-        if not target_present(exported["stdout"]):
+        if not target_present(exported["stdout"],target):
             return dict(report,export_error="Expected theorem missing from export.")
         out=root/"proof.ndjson"
         out.write_bytes(exported["stdout"].encode("utf-8"))
@@ -108,7 +119,11 @@ def smoke(*,timeout=300):
                     checker="nanoda_bin",checker_output=check,checked_declarations=checked,
                     pretty_printer_warning=pretty_printer_warning,export_sha256=export_hash,
                     olean_sha256=artifact_hash,allowed_axioms=ALLOWED,artifacts_unchanged=unchanged,
-                    scope="Fixed trusted source and selective export; not arbitrary project certification.")
+                    scope="Trusted standalone source and selective export; not arbitrary project certification.")
+
+
+def smoke(*,timeout=300):
+    return check_source(SOURCE,TARGET,trusted=True,timeout=timeout)
 
 
 if __name__=="__main__":
