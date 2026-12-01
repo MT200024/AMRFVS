@@ -6,7 +6,7 @@ import subprocess
 import unittest
 from unittest.mock import patch
 
-from amrfvs import (conjecture_search as cs, fidelity_review as fr,
+from amrfvs import (axle_repair as ar, conjecture_search as cs, fidelity_review as fr,
                     lmfdb_mcp as mcp, local_repair as lr, paper_audit as pa,
                     proof_developer as pd, research, research_controller as rc,
                     research_scheduler as rs)
@@ -24,6 +24,26 @@ def diagnostic(severity,message,line=4):
 
 
 class RepairTests(unittest.TestCase):
+    def test_axle_import_replay_requires_trust(self):
+        with patch.object(ar,"verify") as verify:
+            with self.assertRaises(ValueError):
+                ar.replay_response(PREFIX,{},"demo",PIN)
+            verify.assert_not_called()
+
+    def test_axle_import_replay_checks_axioms(self):
+        response={"okay":True,"lean_messages":{"errors":[]},"tool_messages":{"errors":[]},
+                  "content":PREFIX+"  exact Nat.le_of_lt h\n"}
+        def verify(root,name,**kwargs):
+            code=(Path(root)/name).read_bytes().decode("utf-8")
+            self.assertTrue(code.startswith(PREFIX))
+            return {"source_sha256":sha(code),"source_unchanged":True,"compilation":"passed",
+                    "returncode":0,"stdout":diagnostic("information","'demo' depends on axioms: [sorryAx]"),
+                    "stderr":""}
+        with patch.object(ar,"verify",side_effect=verify):
+            result=ar.replay_response(PREFIX,response,"demo",PIN,trusted=True)
+        self.assertEqual(result["local_replay"],"not passed")
+        self.assertEqual(result["paid_requests"],0)
+
     def test_reject_untrusted(self):
         with self.assertRaises(ValueError):
             lr.repair(PREFIX,BODY,"demo",PIN)
