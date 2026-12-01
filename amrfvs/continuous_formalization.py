@@ -172,11 +172,14 @@ def next_job(db,plan,proofs):
     ordered=sorted(plan["goals"],key=lambda g:len(attempts.get(g["id"],[])))
     for g in ordered:
         row=current[g["id"]]
-        if row["status"]!="pending":
+        if row["status"] not in ("pending","blocked"):
             continue
         tried=attempts.get(g["id"],[])
         strategy=repair.next_strategy(g,tried,checked_evidence(row),proofs) if len(tried)<plan["max_attempts"] else None
         if strategy is not None:
+            if row["status"]=="blocked":
+                with db:
+                    db.execute("UPDATE jobs SET status='pending' WHERE id=?",(g["id"],))
             return g,strategy
         with db:
             db.execute("UPDATE jobs SET status='blocked' WHERE id=?",(g["id"],))
