@@ -9,13 +9,13 @@ import json
 from pathlib import Path
 import sqlite3
 import tempfile
-import time
 from . import proof_task_queue as q
 from . import external_kernel, paper_audit
 from .standalone_lean import verify, installed_lean
 from .axiom_audit import inspect
 from .error_analyzer import analyze
 from .proof_repair import information_messages
+from .manuscript_reader import inventory
 
 IMPORTS="import Lean\n\n"
 
@@ -36,6 +36,10 @@ def paper_plan(manuscript,checkout):
     items=[s for s in audit["inventory"] if s["kind"] in kinds]
     # Preserve all eligible inventory entries. Candidate dependency cycles and
     # unresolved references remain documented, not fabricated into a DAG.
+    extracted=inventory(manuscript)
+    if extracted["sha256"]!=audit["manuscript_sha256"]:
+        raise ValueError("Manuscript changed after initial audit.")
+    source_by_id={s["id"]:s["source"] for s in extracted["statements"]}
     deps=audit["dependency_graph"]
     order=deps["candidate_order"]
     by_id={s["id"]:s for s in items}
@@ -47,6 +51,8 @@ def paper_plan(manuscript,checkout):
         available=[d for d in s["candidate_dependencies"] if d in seen]
         tasks.append({"id":key,"target":None,"header":None,"depends":available,
                       "kind":s["kind"],"labels":s["labels"],
+                      "manuscript_statement":source_by_id[key],
+                      "manuscript_statement_sha256":q.sha(source_by_id[key]),
                       "line_start":s["line_start"],"line_end":s["line_end"],
                       "candidate_dependencies":s["candidate_dependencies"],
                       "unresolved_references":s["unresolved_references"],
@@ -136,12 +142,19 @@ def status(directory):
                          "attempts":row["next_strategy"],"fidelity":task.get("fidelity","unreviewed"),
                          "last_evidence_sha256":row["evidence_sha"]})
         final=db.execute("SELECT report FROM final_report WHERE id=1").fetchone()
+        final_evidence=json.loads(final["report"]) if final else None
+        final_file=Path(directory)/"Verified.lean"
+        if final_evidence and final_evidence.get("accepted") is True:
+            if not final_file.is_file() or q.sha(final_file.read_bytes().decode("utf-8"))!=final_evidence.get("source_sha256"):
+                raise ValueError("Final verified source missing or changed.")
         total=len(rows)
         verified=sum(r["status"]=="verified" for r in rows)
         return {"scope":plan["scope"],"toolchain":plan["toolchain"],"tasks":rows,
                 "verified_formal_targets":verified,"total_tasks":total,
                 "formal_target_progress_percent":round(100*verified/total,2),
-                "final_replay":json.loads(final["report"]) if final else None,
+                "final_replay":final_evidence,
+                "combined_formal_source_verified":bool(final_evidence and final_evidence.get("accepted") is True),
+                "independent_check_required":plan["require_independent"],
                 "all_formal_targets_verified":verified==total,
                 "manuscript_fidelity":"not assessed by controller",
                 "mathematical_certification":"not assessed",
@@ -156,6 +169,9 @@ def run(directory,*,trusted=False,timeout=120,max_steps=0):
     root=Path(directory).resolve()
     with q.worker(root),closing(q.connect(root)) as db:
         plan=q.read_plan(db)
+        # Inventory-only plans must not attempt a Lean run.
+        if not any(t.get("header") for t in plan["tasks"]):
+            return dict(status(root),steps_this_run=0,stop_reason="awaiting faithful Lean statements")
         # Environment errors do not burn the task queue.
         lean,_=installed_lean(plan["toolchain"])
         if plan["require_independent"]:
