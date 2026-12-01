@@ -65,6 +65,7 @@ def run_batch(root,p,shard,path,*,trusted=False,steps=8,timeout=90,threads=2):
     goals=dist.assigned(p,shard)
     last={}
     steps_done=0
+    stop_reason="batch limit"
     for _ in range(steps):
         selected=None
         for g in sorted(goals,key=lambda x:len(state["goals"][x["id"]]["attempts"])):
@@ -78,6 +79,7 @@ def run_batch(root,p,shard,path,*,trusted=False,steps=8,timeout=90,threads=2):
                 selected=(g,row,strategy)
                 break
         if selected is None:
+            stop_reason="no eligible strategy"
             break
         g,row,strategy=selected
         entry={"strategy":strategy,"status":"claimed","evidence_sha256":sha("claimed")}
@@ -97,11 +99,12 @@ def run_batch(root,p,shard,path,*,trusted=False,steps=8,timeout=90,threads=2):
         checkpoint.save(path,state,p,shard)
         steps_done+=1
         if repair.classify(result)=="environment":
+            stop_reason="environment blocker"
             break
     replay(ctx,blocks(p,shard,state),timeout)
     if context(root,p,trusted=True)["context_sha256"]!=ctx["context_sha256"]:
         raise ValueError("Project changed during batch.")
-    return dict(summarize(p,shard,state),steps_this_run=steps_done,paid_requests=0,
+    return dict(summarize(p,shard,state),steps_this_run=steps_done,stop_reason=stop_reason,paid_requests=0,
                 unpublished_manuscript_transferred=False)
 
 def aggregate(root,p,paths,output,*,trusted=False,timeout=180):
