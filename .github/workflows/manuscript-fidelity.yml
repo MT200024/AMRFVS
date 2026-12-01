@@ -1,0 +1,75 @@
+name: AMRFVS manuscript fidelity gate
+on:
+  pull_request:
+    paths:
+      - 'amrfvs/fidelity_certificate.py'
+      - 'tests/test_fidelity_certificate.py'
+      - '.github/workflows/manuscript-fidelity.yml'
+permissions:
+  contents: read
+concurrency:
+  group: amrfvs-fidelity-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  strict-type-comparison:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned Lean
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          cd "$work"
+          curl --fail --silent --show-error --location --retry 2 --max-time 120 https://github.com/leanprover/elan/releases/download/v4.4.0/elan-x86_64-unknown-linux-gnu.tar.gz -o elan.tar.gz
+          tar xzf elan.tar.gz
+          ./elan-init -y --default-toolchain none --no-modify-path
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.34.0
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build public fidelity fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p state/fidelity-project
+          printf '%s\n' leanprover/lean4:v4.34.0 > state/fidelity-project/lean-toolchain
+          cat > state/fidelity-project/lakefile.toml <<'EOF'
+          name = "fidelity_demo"
+          version = "0.1.0"
+          defaultTargets = ["FidelityDemo"]
+          [[lean_lib]]
+          name = "FidelityDemo"
+          EOF
+          cat > state/fidelity-project/FidelityDemo.lean <<'EOF'
+          import Lean
+          theorem exact_match (n : Nat) : n + 0 = n := Nat.add_zero n
+          theorem weakened : True := by trivial
+          theorem extra_hyp (n : Nat) (h : n = 0) : n + 0 = n := Nat.add_zero n
+          theorem admitted (n : Nat) : n + 0 = n := by sorry
+          EOF
+          (cd state/fidelity-project && lake build)
+      - name: Check exact types and reject altered statements or admissions
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > state/fidelity.tex <<'EOF'
+          \begin{lemma}\label{lem:original}
+          For every $n\in\mathbb{N}$, $n+0=n$.
+          \end{lemma}
+          EOF
+          for candidate in exact_match weakened extra_hyp admitted; do
+            printf '{"S0001":"%s"}\n' "$candidate" > state/fidelity-map.json
+            python -m amrfvs.fidelity_certificate state/fidelity.tex --checkout state/fidelity-project --module FidelityDemo --mapping state/fidelity-map.json --output "state/fidelity-$candidate.json" --trusted
+          done
+          python -c 'import json; get=lambda s:json.load(open("state/fidelity-"+s+".json")); assert get("exact_match")["complete_supported_fragment"]; assert all(get(s)["verified_restricted_grammar_count"]==0 and not get(s)["complete_supported_fragment"] for s in ["weakened","extra_hyp","admitted"]); assert get("exact_match")["complete_research_manuscript_fidelity"]=="not established"'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fidelity-public-benchmark
+          path: state/fidelity-*.json
+          retention-days: 14
