@@ -50,7 +50,10 @@ def context(checkout,module,*,trusted=False):
     # authentication of Mathlib or every transitive dependency artifact.
     def fingerprint(paths):
         return {p.relative_to(root).as_posix():digest(p) for p in sorted(paths) if p.is_file() and not p.is_symlink()}
-    sources=[p for p in root.rglob("*.lean") if not any(part in (".lake",".git","state","research") for part in p.relative_to(root).parts)]
+    sources=[]
+    for folder,dirs,names in os.walk(root,followlinks=False):
+        dirs[:]=sorted(d for d in dirs if d not in (".lake",".git","state","research",".venv") and not (Path(folder)/d).is_symlink())
+        sources.extend(Path(folder)/name for name in sorted(names) if name.endswith(".lean"))
     artifacts=list((root/".lake"/"build"/"lib"/"lean").rglob("*.olean"))
     files=fingerprint(sources+artifacts+[root/"lean-toolchain",root/"lake-manifest.json",root/"lakefile.toml",root/"lakefile.lean"])
     import json
@@ -71,6 +74,11 @@ def tactic_body(goal,strategy,verified):
         if not goal.get("origin") or goal["role"]=="documented prerequisite":
             raise ValueError("Direct reuse not allowed for documented admitted input.")
         return "exact @"+goal["origin"]
+    if strategy.startswith("reuse_elim:"):
+        names=strategy.split(":",1)[1].split(",")
+        if not 1<=len(names)<=8 or len(set(names))!=len(names) or any(n not in verified or not NAME.fullmatch(n) for n in names):
+            raise ValueError("Elimination candidates must be accepted proof targets.")
+        return "intros\n  solve_by_elim ["+", ".join(names)+"]"
     if strategy.startswith("reuse:"):
         name=strategy.split(":",1)[1]
         if name not in verified or not NAME.fullmatch(name):
@@ -140,7 +148,7 @@ def attempt(ctx,goal,strategy,accepted,*,timeout=120,trusted=False):
     # A small explicit reuse pool avoids recompiling unrelated accepted proofs
     # for every attempt. New candidates may use accepted declarations only
     # when those exact source blocks are present.
-    pool=accepted if strategy.startswith("reuse:") else []
+    pool=accepted if strategy.startswith(("reuse:","reuse_elim:")) else []
     report=check(ctx,[g["proof"] for g in pool]+[proof],
                  [g["target"] for g in pool]+[goal["target"]],timeout=timeout,trusted=trusted)
     return dict(report,proof=proof,proof_sha256=sha(proof),header_sha256=sha(goal["header"]),
