@@ -6,7 +6,6 @@ manuscript upload, source overwrite, or automatic semantic certification.
 """
 import argparse
 from collections import Counter
-import hashlib
 import json
 from pathlib import Path
 import re
@@ -20,9 +19,9 @@ from .research_controller import write_new
 PROOF_KINDS={"theorem","lemma","proposition","corollary","claim","fact"}
 INVENTORY_KINDS=PROOF_KINDS|{"definition","conjecture","assumption","unclassified theorem"}
 IDENT=r"[a-zA-Z][a-zA-Z0-9_]*"
-NAT=r"(?:\\mathbb\{N\}|\\mathbb N|\\mathbf\{N\})"
-QUANT=re.compile(r"^For (?:every|all) \$("+IDENT+r"(?:\s*,\s*"+IDENT+r")*)\s*\\in\s*"+NAT+r"\$,\s*(?:we have\s+)?\$([^$]+)\$\.$",re.IGNORECASE)
-TOKEN=re.compile(r"\s*(\\leq|\\le|\\geq|\\ge|\\ne|\\neq|<=|>=|!=|[()+*=<>]|[0-9]+|"+IDENT+r")")
+NAT=r"(?:\\mathbb\{N\}|\\mathbb N)"
+QUANT=re.compile(r"^For (?:every|all) \$("+IDENT+r"(?:\s*,\s*"+IDENT+r")*)\s*\\in\s*"+NAT+r"\$,\s*(?:we have\s+)?\$([^$]+)\$\.$")
+TOKEN=re.compile(r"\s*(\\leq|\\le|\\geq|\\ge|\\neq|\\ne|<=|>=|!=|[()+*=<>]|[0-9]+|"+IDENT+r")")
 
 
 def translate(body,target):
@@ -99,8 +98,16 @@ def normalized(s):
 def candidates(statement,rows):
     keys={normalized(re.split(r"[:.]",x)[-1]) for x in statement["labels"]}
     keys={k for k in keys if len(k)>=5}
-    return [r for r in rows if normalized(r["short_name"]) in keys and
-            r["kind"] in ("theorem","lemma","def","abbrev","axiom","opaque")][:30]
+    matches=[]
+    for r in rows:
+        if r["kind"] not in ("theorem","lemma","def","abbrev","axiom","opaque"):
+            continue
+        key=normalized(r["short_name"])
+        if key in keys:
+            matches.append(dict(r,match_method="exact normalized label"))
+        elif any(len(k)>=8 and k in key for k in keys):
+            matches.append(dict(r,match_method="label substring; weaker candidate"))
+    return sorted(matches,key=lambda r:(r["match_method"]!="exact normalized label",r["name"],r["file"],r["line"]))[:30]
 
 
 def prepare(manuscript,*,checkout=None,toolchain="leanprover/lean4:v4.36.0"):
@@ -168,13 +175,18 @@ def main():
     p.add_argument("--output",required=True)
     p.add_argument("--queue",help="Create a new autonomous queue; no automatic execution")
     p.add_argument("--paper-i",action="store_true",help="Require documented exact Paper I fingerprint and checkout")
+    p.add_argument("--reuse-names",help="Write a new JSON list of existing candidates for the trusted reuse audit")
     a=p.parse_args()
     try:
         if a.checkout and Path(a.output).resolve().is_relative_to(Path(a.checkout).resolve()):
             raise ValueError("Keep reports outside research checkout.")
         if a.checkout and a.queue and Path(a.queue).resolve().is_relative_to(Path(a.checkout).resolve()):
             raise ValueError("Keep queues outside research checkout.")
+        if a.reuse_names and a.checkout and Path(a.reuse_names).resolve().is_relative_to(Path(a.checkout).resolve()):
+            raise ValueError("Keep reuse names outside research checkout.")
         if a.paper_i:
+            if not a.checkout:
+                raise ValueError("--paper-i requires --checkout.")
             from .paper_audit import paper_i
             audit=paper_i(a.manuscript,a.checkout)
             if a.toolchain!=audit["toolchain"]:
@@ -189,6 +201,18 @@ def main():
         path=Path(a.output)
         path.parent.mkdir(parents=True,exist_ok=True)
         write_new(path,result)
+        if a.reuse_names:
+            # For Paper I, prioritize the audited fully qualified declarations
+            # over speculative lexical candidates. No source text is sent.
+            names=list(dict.fromkeys(result.get("audit_targets",[])))
+            if not names:
+                from .axiom_audit import NAME
+                names=list(dict.fromkeys(r["name"] for t in result["tasks"] for r in t["reuse_candidates"] if NAME.fullmatch(r["name"])))
+            if len(names)>200:
+                raise ValueError("More than 200 reuse candidates; select bounded audit batches.")
+            out=Path(a.reuse_names)
+            out.parent.mkdir(parents=True,exist_ok=True)
+            write_new(out,names)
         if a.queue:
             from .proof_task_queue import initialize
             initialize(a.queue,queue_plan(result,require_independent=a.toolchain=="leanprover/lean4:v4.36.0"))
