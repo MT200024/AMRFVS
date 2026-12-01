@@ -42,8 +42,11 @@ def next_strategy(goal,attempts,last,accepted):
     if goal.get("origin") and goal["role"]!="documented prerequisite":
         options.append("reuse_original")
     # Exact reuse is only a candidate; Lean must check the goal type.
-    options.extend("reuse:"+g["target"] for g in accepted
-                   if g.get("origin") and g.get("origin")==goal.get("origin"))
+    related=[g["target"] for g in accepted if (g.get("origin") and g.get("origin")==goal.get("origin"))
+             or set(g.get("statement_ids",[]))&set(goal.get("statement_ids",[]))]
+    options.extend("reuse:"+name for name in related[:4])
+    if related:
+        options.append("reuse_elim:"+",".join(related[:8]))
     priorities={
         "unapproved_assumption":["intro_all_simp","intro_all_omega","intro_all_constructor","rfl","simp"],
         "typeclass":["intro_all_simp","intro_all_elim","intro_all_exact"],
