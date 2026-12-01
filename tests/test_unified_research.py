@@ -2,6 +2,7 @@ import hashlib
 import json
 from pathlib import Path
 import tempfile
+import subprocess
 import unittest
 from unittest.mock import patch
 
@@ -110,6 +111,29 @@ class ResearchTests(unittest.TestCase):
             self.assertEqual(r["audit_targets"],["Nat.add_zero"])
             self.assertEqual(r["mathematical_certification"],"not assessed")
             self.assertEqual(r["compilation"],"not performed in this audit")
+
+    def test_paper_audit_replay_requires_trust(self):
+        with patch.object(pa,"project_environment") as env:
+            with self.assertRaises(ValueError):
+                pa.audit_checkout("unused")
+            env.assert_not_called()
+
+    def test_paper_audit_rejects_sorry(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp).resolve()
+            (root/"lean-toolchain").write_text("leanprover/lean4:v4.34.0\n",encoding="utf-8")
+            manifest=root/"lake-manifest.json"
+            manifest.write_text("{}",encoding="utf-8")
+            (root/pa.AUDIT_FILE).write_text("#print axioms demo\n",encoding="utf-8")
+            env={"project":str(root),"toolchain":"leanprover/lean4:v4.34.0","lake":"lake",
+                 "manifest_sha256":hashlib.sha256(manifest.read_bytes()).hexdigest()}
+            output=diagnostic("information","'demo' depends on axioms: [sorryAx]").encode()
+            with patch.object(pa,"project_environment",return_value=env),patch.object(pa.subprocess,"run",return_value=subprocess.CompletedProcess([],0,output,b"")) as run:
+                r=pa.audit_checkout(root,trusted=True)
+            self.assertEqual(r["strict_gate"],"not passed")
+            self.assertEqual(r["rejected_targets"],["demo"])
+            self.assertIn("--json",run.call_args.args[0])
+            self.assertNotIn("AXLE_API_KEY",run.call_args.kwargs["env"])
 
     def test_controller_offline(self):
         with tempfile.TemporaryDirectory() as tmp:
