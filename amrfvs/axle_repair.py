@@ -7,6 +7,12 @@ import argparse
 import hashlib
 import json
 import re
+from pathlib import Path
+import tempfile
+from .standalone_lean import verify, PIN
+from .error_analyzer import analyze
+from .axiom_audit import inspect, NAME
+from .proof_repair import information_messages
 
 TARGET = "amrfvs_axle_demo"
 PREFIX = "import Lean\ntheorem "+TARGET+" (n : Nat) : n + 0 = n := by\n"
@@ -61,8 +67,54 @@ def smoke():
             "paid_requests":0,"actual_remote_repair":"not tested"}
 
 
+def replay_response(prefix,response,target,toolchain,*,trusted=False,timeout=120):
+    """Explicit review gate: replay an imported response, never dispatch it."""
+    if trusted is not True:
+        raise ValueError("Explicit human review and trust required before execution.")
+    if not NAME.fullmatch(target) or not PIN.fullmatch(toolchain) or not prefix.endswith(" := by\n"):
+        raise ValueError("Expected trusted original declaration prefix, target, and pinned release.")
+    if type(timeout) is not int or not 1<=timeout<=600:
+        raise ValueError("Timeout must be 1-600 seconds.")
+    checked=candidate(prefix,response)
+    code=checked["candidate_source"].rstrip("\n")+"\n#print axioms "+target+"\n"
+    with tempfile.TemporaryDirectory(prefix="amrfvs-axle-review-") as tmp:
+        root=Path(tmp)
+        (root/"lean-toolchain").write_bytes((toolchain+"\n").encode())
+        (root/"Candidate.lean").write_bytes(code.encode("utf-8"))
+        report=verify(root,"Candidate.lean",trusted=True,timeout=timeout)
+        diag=analyze(report["stdout"],report["stderr"],compilation=report["compilation"])
+        intact=report.get("source_unchanged") is True and report.get("source_sha256")==fingerprint(code)
+        audit=inspect(dict(report,stdout=information_messages(diag),stderr="",source_unchanged=intact),[target])
+        passed=(intact and audit["target_axiom_output_check"]=="passed" and
+                not any(d["severity"]=="error" or d["category"]=="unapproved_assumption" for d in diag["diagnostics"]))
+        return dict(checked,local_replay="passed" if passed else "not passed",compilation=report,
+                    axiom_audit=audit,statement_prefix_preserved=intact,paid_requests=0,
+                    response_provenance="user-supplied; not authenticated")
+
+
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument("mode",choices=["smoke"])
-    p.parse_args()
-    print(json.dumps(smoke(),indent=2))
+    sub=p.add_subparsers(dest="mode",required=True)
+    sub.add_parser("smoke")
+    a=sub.add_parser("prepare")
+    a.add_argument("input",help="Local JSON with prefix, body, target, environment")
+    b=sub.add_parser("replay")
+    b.add_argument("input",help="Local JSON with original prefix and target")
+    b.add_argument("response",help="Locally saved AXLE JSON response")
+    b.add_argument("--toolchain",required=True)
+    b.add_argument("--trusted",action="store_true")
+    args=p.parse_args()
+    try:
+        if args.mode=="smoke":
+            result=smoke()
+        else:
+            spec=json.loads(Path(args.input).read_text(encoding="utf-8-sig"))
+            if args.mode=="prepare":
+                result=prepare(spec["prefix"],spec["body"],spec["target"],spec["environment"])
+            else:
+                raw=json.loads(Path(args.response).read_text(encoding="utf-8-sig"))
+                result=replay_response(spec["prefix"],raw,spec["target"],args.toolchain,trusted=args.trusted)
+        print(json.dumps(result,indent=2,ensure_ascii=True))
+        raise SystemExit(int(result.get("local_replay")=="not passed"))
+    except (OSError,ValueError,KeyError,TypeError) as exc:
+        p.exit(1,f"AMRFVS: {exc}\n")
