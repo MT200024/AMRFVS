@@ -8,8 +8,8 @@ import os
 from pathlib import Path
 import re
 
-DECL=re.compile(r"^\s*(?:(?:protected|private|noncomputable|unsafe)\s+)*(theorem|lemma|def|abbrev|axiom|opaque|structure|class|inductive)\s+([A-Za-z_][A-Za-z0-9_'.]*)\b")
-SCOPE=re.compile(r"^\s*(namespace|section|end)(?:\s+([A-Za-z_][A-Za-z0-9_'.]*))?\s*$")
+DECL=re.compile(r"^\s*(?:(?:public|protected|private|noncomputable|unsafe)\s+)*(theorem|lemma|def|abbrev|axiom|opaque|structure|class|inductive)\s+([A-Za-z_][A-Za-z0-9_'.]*)\b")
+SCOPE=re.compile(r"^\s*(?:(?:public|noncomputable)\s+)*(namespace|section|end)(?:\s+([A-Za-z_][A-Za-z0-9_'.]*))?\s*$")
 SKIP={".lake",".git","state","research","__pycache__","build",".venv"}
 MAX_FILES=20000
 MAX_BYTES=80_000_000
