@@ -7,6 +7,7 @@ on:
       - '.github/workflows/continuous-public.yml'
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: amrfvs-continuous-${{ github.ref }}
   cancel-in-progress: false
@@ -50,7 +51,7 @@ jobs:
   public-research:
     needs: public-fixture
     runs-on: ubuntu-latest
-    timeout-minutes: 110
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
         with:
@@ -102,8 +103,80 @@ jobs:
         with:
           path: state/public-research/.lake/build
           key: ${{ steps.build-cache.outputs.prefix }}${{ github.run_id }}-${{ github.run_attempt }}
-      - name: Run public exact-type candidate campaign
-        run: python -m amrfvs.continuous_remote --input public-research --checkout state/public-research --directory state/public-campaign --trusted --rounds 8 --steps 2 --timeout 90 --seconds 900
+      - name: Restore verified public campaign checkpoints from Run 11
+        uses: actions/download-artifact@v4
+        with:
+          name: public-research-campaign
+          path: state/resume-public
+          github-token: ${{ github.token }}
+          run-id: 46785915652
+      - name: Restore only immutable plan and shard checkpoint records
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p state/public-campaign
+          for file in plan.json shard-0.json shard-1.json; do
+            cp "state/resume-public/public-campaign/$file" "state/public-campaign/$file"
+          done
+      - name: Resume exact-type candidate campaign with fresh replay
+        run: python -m amrfvs.continuous_remote --input public-research --checkout state/public-research --directory state/public-campaign --trusted --rounds 32 --steps 4 --timeout 90 --seconds 1200
+      - name: Audit original public declarations and locate documented admissions
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from amrfvs import article_pipeline as ap, lean_declaration_index as idx, reuse_audit
+          from amrfvs.axiom_audit import NAME
+          from amrfvs.research_controller import write_new
+          root=Path("state/public-research").resolve()
+          docs=ap.documented(root)
+          indexed=idx.index(root)
+          matches=[]
+          for n in docs["admitted_inputs"]:
+              names=sorted(set(r["name"] for r in indexed["declarations"] if r["short_name"]==n or r["name"]==n))
+              matches.append({"documented_name":n,"candidates":names,"status":"unconfirmed"})
+          names=list(dict.fromkeys(docs["audit_targets"]+["HilbertModularity.Hypergeometric.revisedPaperI_deepCusp_modular"]+[r["candidates"][0] for r in matches if len(r["candidates"])==1 and NAME.fullmatch(r["candidates"][0])]))
+          rows=[]
+          # Isolate individual name failures rather than losing all audit evidence.
+          for start in range(0,len(names),8):
+              batch=names[start:start+8]
+              try:
+                  r=reuse_audit.audit(root,"HilbertModularity",batch,trusted=True,timeout=120)
+                  rows.append(r)
+              except (OSError,ValueError,KeyError) as e:
+                  rows.append({"names":batch,"error":str(e)})
+          write_new(Path("state/public-campaign/original-audit.json"),{"revision":"30039f342690da7b4a9c34295105beee8eaee81e","documented_admissions":matches,"audit_batches":rows,"manuscript_certified_count":0})
+          PY
+      - name: Export independently buildable public Lean source snapshot
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          from pathlib import Path
+          import json,zipfile,subprocess,hashlib
+          from amrfvs.article_projects import source_snapshot
+          root=Path("state/public-research").resolve()
+          rows,pin=source_snapshot(root,"HilbertModularity")
+          campaign=Path("state/public-campaign")
+          aggregate=next(campaign.glob("aggregate-*"))
+          report=json.loads((aggregate/"report.json").read_text())
+          assert report["revision"]=="30039f342690da7b4a9c34295105beee8eaee81e"
+          assert report["combined_replay"]=="passed"
+          payload={n:p.read_bytes() for n,p in rows.items()}
+          if (aggregate/"VerifiedCandidates.lean").is_file():
+              payload["VerifiedCandidates.lean"]=(aggregate/"VerifiedCandidates.lean").read_bytes()
+          for n in ("ASSUMPTIONS.md","MANUSCRIPT_ALIGNMENT.md","references.bib"):
+              p=root/n
+              if p.is_file(): payload[n]=p.read_bytes()
+          payload["AMRFVS-Verification/candidate-report.json"]=(aggregate/"report.json").read_bytes()
+          payload["AMRFVS-Verification/original-audit.json"]=(campaign/"original-audit.json").read_bytes()
+          payload["AMRFVS-VERIFY.md"]=b"# Incomplete research formalization snapshot\n\nPinned public research library, with known admitted literature inputs. Run lake build and lake env lean VerifiedCandidates.lean. Only the listed candidate declarations passed strict replay. Not a complete manuscript certificate. No unpublished manuscript included.\n"
+          payload["AMRFVS-Verification/source-sha256.json"]=json.dumps({n:hashlib.sha256(v).hexdigest() for n,v in sorted(payload.items())},indent=2).encode()
+          with zipfile.ZipFile("state/public-campaign/DeepCusp-Lean-INCOMPLETE.zip","x",zipfile.ZIP_DEFLATED) as z:
+              for n,v in sorted(payload.items()): z.writestr(n,v)
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
