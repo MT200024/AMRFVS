@@ -41,6 +41,8 @@ IDENT=re.compile(r"[A-Za-z_][A-Za-z0-9_']*(?:\.[A-Za-z_][A-Za-z0-9_']*)*")
 BANNED={"sorry","sorryAx","admit","axiom","unsafe","native_decide","run_tac","run_cmd","eval","by","do","let","have","fun","match","where","theorem","def","end","set_option"}
 MAX_REQUESTS=9
 MAX_OUTPUT=3072
+BENCHMARK_REV='30039f342690da7b4a9c34295105beee8eaee81e'
+
 
 def identifier(s):
     return isinstance(s,str) and len(s)<=180 and IDENT.fullmatch(s) and not set(s.split("."))&BANNED
@@ -139,7 +141,7 @@ def collect(output,*,public_only=False,provider_only=None):
     if provider_only is not None and provider_only not in PROVIDERS: raise ValueError('Unknown provider')
     if public_only is not True: raise ValueError("Only public fixed benchmarks supported")
     out=Path(output);out.mkdir(parents=True,exist_ok=False)
-    report={"schema":1,"scope":"fixed public benchmark","attempts":[],"requests":0,"maximum_requests":MAX_REQUESTS,
+    report={"schema":1,"scope":"fixed public benchmark","attempts":[],"requests":0,"maximum_requests":len(TASKS) if provider_only else MAX_REQUESTS,
             "paid_fallback":False,"private_text_transmitted":False,"billing_verified":False}
     for provider,(_,model,_) in PROVIDERS.items():
         if provider_only is not None and provider!=provider_only: continue
@@ -174,7 +176,24 @@ def collect(output,*,public_only=False,provider_only=None):
                       "billing_verified":False},indent=2))
     return report
 
-def replay(checkout,proposals,output,*,trusted=False):
+def load_retained(path):
+    """Read only bounded, previously accepted plans; never trust cache as proof."""
+    p=Path(path)
+    if not p.is_file(): return []
+    if p.is_symlink() or p.stat().st_size>100000: return []
+    try:
+        data=json.loads(p.read_text(encoding="utf-8"))
+        if data.get("schema")!=1 or data.get("benchmark_revision")!=BENCHMARK_REV or not isinstance(data.get("plans"),list): return []
+        rows=[]
+        for r in data["plans"][:len(TASKS)]:
+            if not isinstance(r,dict) or r.get("provider") not in PROVIDERS or r.get("task") not in TASKS: continue
+            task=r["task"]
+            if r.get("origin")!=TASKS[task]["origin"]: continue
+            rows.append({"provider":r["provider"],"task":task,"status":"candidate","plan":normalize_plan(r["plan"],task),"retained":True})
+        return rows
+    except (ValueError,OSError,KeyError,TypeError,AttributeError): return []
+
+def replay(checkout,proposals,output,*,trusted=False,retained=None):
     # Run only in a separate non-secret job against the pinned public project.
     from . import github_executor as gh, mathematical_proof_agent as agent, semantic_formalizer as sf
     if trusted is not True: raise ValueError("Trusted pinned project required")
@@ -190,8 +209,9 @@ def replay(checkout,proposals,output,*,trusted=False):
     if data.get("schema")!=1 or data.get("scope")!="fixed public benchmark" or not isinstance(data.get("attempts"),list) or len(data["attempts"])>MAX_REQUESTS+3:
         raise ValueError("Unsupported proposal artifact")
     ctx=agent.context(root,gh.PUBLIC_MODULE,trusted=True)
-    rows=[];seen=set();verified={}
-    for i,r in enumerate(data["attempts"]):
+    rows=[];seen=set();verified={}; accepted_plans=[]
+    prior=load_retained(retained) if retained else []
+    for i,r in enumerate(prior+data["attempts"]):
         if not isinstance(r,dict) or r.get("status")!="candidate" or r.get("provider") not in (*PROVIDERS,"deepseek-offline") or r.get("task") not in TASKS: continue
         task=r["task"];goal=sf.existing_goal(TASKS[task]["origin"],"public AI candidate")
         body=render(r["plan"],task)
@@ -203,16 +223,21 @@ def replay(checkout,proposals,output,*,trusted=False):
         ok=ev["accepted"] is True and ev["axiom_audit"]["target_axiom_output_check"]=="passed"
         write_new(out/("attempt-%02d.json"%i),{"provider":r["provider"],"task":task,"verification":ev})
         rows.append({"provider":r["provider"],"task":task,"accepted":ok})
-        if ok: verified[task]=(goal["target"],block)
+        if ok:
+            verified[task]=(goal["target"],block)
+            if r['provider'] in PROVIDERS:
+                accepted_plans.append({'provider':r['provider'],'task':task,'origin':TASKS[task]['origin'],'plan':normalize_plan(r['plan'],task),'proof_sha256':key,'target':goal['target']})
     combined=None
     if verified:
         combined=agent.check(ctx,[b for _,b in verified.values()],[t for t,_ in verified.values()],trusted=True,timeout=120)
         write_new(out/"combined-replay.json",combined)
         if combined["accepted"] is not True: raise ValueError("Combined replay failed")
         (out/"VerifiedAIProposals.lean").write_bytes(combined["compilation"]["source"].encode())
+        if accepted_plans:
+            write_new(out/'retained-plans.json',{'schema':1,'benchmark_revision':BENCHMARK_REV,'context_sha256':ctx['context_sha256'],'manifest_sha256':ctx['manifest_sha256'],'toolchain':ctx['toolchain'],'combined_source_sha256':combined['compilation']['source_sha256'],'plans':accepted_plans,'status':'strict replay passed; recheck before reuse','manuscript_certified_count':0})
     report={"attempts":rows,"smoke_passed":"smoke" in verified,"strict_research_reproof_candidates":len(set(verified)-{"smoke"}),
             "combined_replay":"passed" if combined else "not performed","manuscript_certified_count":0,
-            "original_admissions_replaced":0,"proof_type_preserved":True}
+            "original_admissions_replaced":0,"proof_type_preserved":True,"retained_plans_replayed":len(prior),"retained_plans_saved":len(accepted_plans)}
     write_new(out/"summary.json",report)
     print(json.dumps(report,indent=2))
     return report
@@ -231,12 +256,12 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     subs=p.add_subparsers(dest="mode",required=True)
     c=subs.add_parser("collect");c.add_argument("--output",required=True);c.add_argument("--public-only",action="store_true");c.add_argument("--provider",choices=PROVIDERS)
-    r=subs.add_parser("replay");r.add_argument("--checkout",required=True);r.add_argument("--proposals",required=True);r.add_argument("--output",required=True);r.add_argument("--trusted",action="store_true")
+    r=subs.add_parser("replay");r.add_argument("--checkout",required=True);r.add_argument("--proposals",required=True);r.add_argument("--output",required=True);r.add_argument("--trusted",action="store_true");r.add_argument("--retained")
     d=subs.add_parser("import-deepseek");d.add_argument("--input",required=True);d.add_argument("--task",choices=TASKS,required=True);d.add_argument("--output",required=True)
     a=p.parse_args()
     try:
         if a.mode=="collect": collect(a.output,public_only=a.public_only,provider_only=a.provider)
-        elif a.mode=="replay": replay(a.checkout,a.proposals,a.output,trusted=a.trusted)
+        elif a.mode=="replay": replay(a.checkout,a.proposals,a.output,trusted=a.trusted,retained=a.retained)
         else: import_deepseek(a.input,a.task,a.output)
     except (ValueError,OSError,TypeError,KeyError) as e:
         p.exit(1,"AMRFVS: "+str(e)+"\n")

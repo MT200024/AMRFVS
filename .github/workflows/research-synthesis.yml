@@ -8,6 +8,11 @@ on:
       - 'amrfvs/literature_discovery.py'
       - 'amrfvs/academic_sources.py'
       - '.github/workflows/research-synthesis.yml'
+  push:
+    branches: [development-v0.3]
+    paths:
+      - 'amrfvs/research_synthesis.py'
+      - '.github/workflows/research-synthesis.yml'
 permissions:
   contents: read
   actions: read
@@ -149,12 +154,34 @@ jobs:
           path: state/prior-evidence
           github-token: ${{ github.token }}
           run-id: 46833970649
+      - name: Restore retained gemini proof plans
+        uses: actions/cache/restore@v4
+        with:
+          path: state/ai-retained/retained-plans.json
+          key: amrfvs-ai-plan-v1-gemini-30039f342690da7b4a9c34295105beee8eaee81e-synthesis-${{ github.run_id }}
+          restore-keys: |
+            amrfvs-ai-plan-v1-gemini-30039f342690da7b4a9c34295105beee8eaee81e-
+      - name: Stage Gemini retained record
+        run: |
+          mkdir -p state/retained-gemini
+          if test -f state/ai-retained/retained-plans.json; then mv state/ai-retained/retained-plans.json state/retained-gemini/; fi
+      - name: Restore retained openrouter proof plans
+        uses: actions/cache/restore@v4
+        with:
+          path: state/ai-retained/retained-plans.json
+          key: amrfvs-ai-plan-v1-openrouter-30039f342690da7b4a9c34295105beee8eaee81e-synthesis-${{ github.run_id }}
+          restore-keys: |
+            amrfvs-ai-plan-v1-openrouter-30039f342690da7b4a9c34295105beee8eaee81e-
+      - name: Stage OpenRouter retained record
+        run: |
+          mkdir -p state/retained-openrouter
+          if test -f state/ai-retained/retained-plans.json; then mv state/ai-retained/retained-plans.json state/retained-openrouter/; fi
       - name: Construct research packets and develop new source grounded candidates
         shell: bash
         run: |
           set -euo pipefail
           test -f state/prior-evidence/prerequisites/summary.json
-          python -m amrfvs.research_synthesis --checkout state/public-research --diagnostics state/prior-evidence/prerequisites --output state/research-synthesis --trusted --repository-catalog state/github-math-discovery/proof-leads.json --literature-catalog state/literature-discovery/literature.json
+          python -m amrfvs.research_synthesis --checkout state/public-research --diagnostics state/prior-evidence/prerequisites --output state/research-synthesis --trusted --repository-catalog state/github-math-discovery/proof-leads.json --literature-catalog state/literature-discovery/literature.json --retained-ai state/retained-gemini/retained-plans.json --retained-ai state/retained-openrouter/retained-plans.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:

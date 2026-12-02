@@ -19,6 +19,7 @@ from .research_controller import write_new
 from .math_repository_registry import recommend as recommend_repositories
 from .literature_discovery import links_for
 from .academic_sources import references as academic_references, select_papers
+from .free_reasoning import load_retained, TASKS as AI_TASKS, render as render_ai_plan
 
 MATHLIB_REV="5ed2965256430c3649e86755f9576b54eca72435"
 SOURCE_MAP={
@@ -149,12 +150,15 @@ def packets(root,diagnostic_root,out,repository_catalog=None,literature_catalog=
         result.append(packet)
     return result
 
-def candidate_blocks(packet):
+def candidate_blocks(packet,retained=()):
     name=packet["origin"]
     if not name: return []
     goal=sf.existing_goal(name,"documented prerequisite")
     header=goal["header"]
     options=[]
+    for r in retained:
+        if AI_TASKS[r['task']]['origin']==name:
+            options.append(('retained-ai-'+r['provider'],header+'\n'+render_ai_plan(r['plan'],r['task']),None))
     if name==ORIGIN41:
         options.append(("stalk-composition-naturality",OPEN41+header+"\n"+INTRO41+BODY41, BODY41))
     # New source-grounded proposals, not repeats of the first campaign's
@@ -210,7 +214,7 @@ def stage_replacement(root,out,packet,body):
         # Restored sources but compiled artifacts may be stale. No patched
         # build cache is saved or subsequently used in this workflow.
 
-def run(root,diagnostics,out,*,trusted=False,seconds=1000,repository_catalog=None,literature_catalog=None):
+def run(root,diagnostics,out,*,trusted=False,seconds=1000,repository_catalog=None,literature_catalog=None,retained_paths=()):
     if trusted is not True: raise ValueError("Explicit trust required.")
     root=Path(root).resolve(); diagnostics=Path(diagnostics).resolve(); out=Path(out).resolve()
     if out.is_relative_to(root): raise ValueError("Output inside research checkout.")
@@ -220,10 +224,11 @@ def run(root,diagnostics,out,*,trusted=False,seconds=1000,repository_catalog=Non
     out.mkdir(parents=True,exist_ok=False)
     all_packets=packets(root,diagnostics,out,repository_catalog,literature_catalog)
     ctx=agent.context(root,gh.PUBLIC_MODULE,trusted=True)
+    retained=[r for path in retained_paths for r in load_retained(path)]
     accepted=[]; staged=[]; tried=0; start=time.monotonic()
     for packet in all_packets:
         if time.monotonic()-start>=seconds: break
-        for i,(label,block,body) in enumerate(candidate_blocks(packet)):
+        for i,(label,block,body) in enumerate(candidate_blocks(packet,retained)):
             if time.monotonic()-start>=seconds: break
             target=sf.existing_goal(packet["origin"],"documented prerequisite")["target"]
             ev=agent.check(ctx,[block],[target],trusted=True,timeout=45)
@@ -247,7 +252,8 @@ def run(root,diagnostics,out,*,trusted=False,seconds=1000,repository_catalog=Non
             "strict_reproof_candidates":len(accepted),"accepted_numbers":[n for _,_,n in accepted],
             "combined_replay":"passed" if replay else "not performed",
             "replacement_experiment":replacement,"manuscript_certified_count":0,
-            "reasoning_backend":"offline request packets only; no model configured",
+            "reasoning_backend":"source-backed research; retained AI plans independently replayed when available",
+            "retained_ai_plans_loaded":len(retained),
             "paid_requests":0,"unpublished_manuscript_transferred":False}
     write_new(out/"summary.json",report)
     return report
@@ -260,11 +266,12 @@ def main():
     p.add_argument("--trusted",action="store_true")
     p.add_argument("--repository-catalog",help="Read-only public repository lead catalog")
     p.add_argument("--literature-catalog",help="Public bibliographic metadata report")
+    p.add_argument("--retained-ai",action="append",default=[],help="Previously audited structured plan record; independently recheck every candidate")
     a=p.parse_args()
     try:
         catalog=json.loads(Path(a.repository_catalog).read_text(encoding='utf-8')) if a.repository_catalog else None
         literature=json.loads(Path(a.literature_catalog).read_text(encoding='utf-8')) if a.literature_catalog else None
-        r=run(a.checkout,a.diagnostics,a.output,trusted=a.trusted,repository_catalog=catalog,literature_catalog=literature)
+        r=run(a.checkout,a.diagnostics,a.output,trusted=a.trusted,repository_catalog=catalog,literature_catalog=literature,retained_paths=a.retained_ai)
         print(json.dumps({k:v for k,v in r.items() if k!="replacement_experiment"},indent=2))
     except (ValueError,OSError,KeyError,TypeError,subprocess.CalledProcessError) as e:
         p.exit(1,"AMRFVS: "+str(e)+"\n")
