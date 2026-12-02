@@ -135,12 +135,14 @@ def response_plan(provider,obj,task):
     if not isinstance(raw,str) or len(raw)>16000: raise ValueError("Invalid model result")
     return normalize_plan(json.loads(raw),task)
 
-def collect(output,*,public_only=False):
+def collect(output,*,public_only=False,provider_only=None):
+    if provider_only is not None and provider_only not in PROVIDERS: raise ValueError('Unknown provider')
     if public_only is not True: raise ValueError("Only public fixed benchmarks supported")
     out=Path(output);out.mkdir(parents=True,exist_ok=False)
     report={"schema":1,"scope":"fixed public benchmark","attempts":[],"requests":0,"maximum_requests":MAX_REQUESTS,
             "paid_fallback":False,"private_text_transmitted":False,"billing_verified":False}
     for provider,(_,model,_) in PROVIDERS.items():
+        if provider_only is not None and provider!=provider_only: continue
         for task in TASKS:
             row={"provider":provider,"model":model,"task":task,"status":"not dispatched"}
             try:
@@ -228,12 +230,12 @@ def import_deepseek(input_path,task,output):
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     subs=p.add_subparsers(dest="mode",required=True)
-    c=subs.add_parser("collect");c.add_argument("--output",required=True);c.add_argument("--public-only",action="store_true")
+    c=subs.add_parser("collect");c.add_argument("--output",required=True);c.add_argument("--public-only",action="store_true");c.add_argument("--provider",choices=PROVIDERS)
     r=subs.add_parser("replay");r.add_argument("--checkout",required=True);r.add_argument("--proposals",required=True);r.add_argument("--output",required=True);r.add_argument("--trusted",action="store_true")
     d=subs.add_parser("import-deepseek");d.add_argument("--input",required=True);d.add_argument("--task",choices=TASKS,required=True);d.add_argument("--output",required=True)
     a=p.parse_args()
     try:
-        if a.mode=="collect": collect(a.output,public_only=a.public_only)
+        if a.mode=="collect": collect(a.output,public_only=a.public_only,provider_only=a.provider)
         elif a.mode=="replay": replay(a.checkout,a.proposals,a.output,trusted=a.trusted)
         else: import_deepseek(a.input,a.task,a.output)
     except (ValueError,OSError,TypeError,KeyError) as e:

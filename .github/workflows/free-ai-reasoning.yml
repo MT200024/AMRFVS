@@ -77,7 +77,11 @@ jobs:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-        run: python -m amrfvs.free_reasoning collect --output state/ai-proposals --public-only
+        run: |
+          set -euo pipefail
+          provider="$(python -c 'import json; print(json.load(open("config/free-reasoning-activation.json"))["requested_provider"])')"
+          case "$provider" in gemini|openrouter|groq) ;; *) exit 1 ;; esac
+          python -m amrfvs.free_reasoning collect --output state/ai-proposals --public-only --provider "$provider"
       - uses: actions/upload-artifact@v4
         with:
           name: free-ai-proposals

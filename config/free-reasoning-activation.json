@@ -1,10 +1,9 @@
 {
-  "purpose": "First authorized live Gemini public proof benchmark",
-  "requested_provider": "gemini",
+  "purpose": "First authorized live OpenRouter free-tier public benchmark",
+  "requested_provider": "openrouter",
   "date": "2026-12-02",
-  "model": "gemini-3-flash-preview",
-  "max_gemini_requests": 3,
+  "model": "openrouter/free",
+  "max_requests": 3,
   "public_benchmark_only": true,
-  "paid_fallback": false,
-  "note": "Activation marker only; existing protected workflow gates and environment secrets determine dispatch. No credential stored."
+  "paid_fallback": false
 }
