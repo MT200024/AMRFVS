@@ -1,0 +1,153 @@
+name: AMRFVS free AI reasoning
+on:
+  pull_request:
+    paths:
+      - 'amrfvs/free_reasoning.py'
+      - '.github/workflows/free-ai-reasoning.yml'
+  push:
+    branches: [development-v0.3]
+    paths:
+      - 'amrfvs/free_reasoning.py'
+      - '.github/workflows/free-ai-reasoning.yml'
+      - 'config/free-reasoning-activation.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: amrfvs-free-ai-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  adapter-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test safe proof plans, free-account gates and provider requests
+        run: |
+          python - <<'PY'
+          import json, os
+          from unittest.mock import patch
+          from amrfvs.free_reasoning import *
+          plan={"steps":[{"op":"exact","names":["Nat.add_zero"]}]}
+          assert render(plan,"smoke")=="  exact @Nat.add_zero\n"
+          for bad in [{"steps":[{"op":"exact","names":["sorry"]}]},{"steps":[{"op":"exact","names":["Foo\n#eval 1"]}]},{"steps":[{"op":"run_tac"}]},{"steps":[{"op":"exact","names":[TASKS["smooth"]["origin"]]}]}]:
+              try: render(bad,"smooth")
+              except ValueError: pass
+              else: raise AssertionError("Unsafe plan admitted")
+          with patch.dict(os.environ,{},clear=True):
+              try: make_request("groq","smoke")
+              except ValueError: pass
+              else: raise AssertionError("Unapproved dispatch")
+          with patch.dict(os.environ,{"AMRFVS_FREE_REASONING_ENABLED":"true","AMRFVS_GROQ_FREE_ACCOUNT":"true","AMRFVS_GEMINI_FREE_ACCOUNT":"true","AMRFVS_OPENROUTER_FREE_ACCOUNT":"true","GROQ_API_KEY":"mock","GEMINI_API_KEY":"mock","OPENROUTER_API_KEY":"mock"},clear=True):
+              for provider in PROVIDERS:
+                  req=make_request(provider,"smoke")
+                  assert req.full_url==PROVIDERS[provider][0]
+                  assert req.get_method()=="POST"
+                  payload=json.loads(req.data)
+                  assert "tools" not in payload
+                  if provider=="openrouter":
+                      assert payload["model"]=="openrouter/free" and payload["provider"]["max_price"]["prompt"]==0 and payload["provider"]["max_price"]["completion"]==0
+                  if provider=="groq": assert payload["service_tier"]=="default"
+          print("Offline adapter policy tests passed; no provider contacted.")
+          PY
+  generate:
+    needs: adapter-tests
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/development-v0.3' && vars.AMRFVS_FREE_REASONING_ENABLED == 'true'
+    environment: ai-reasoning
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Generate fixed public proof proposals from confirmed free accounts
+        env:
+          AMRFVS_FREE_REASONING_ENABLED: 'true'
+          AMRFVS_GROQ_FREE_ACCOUNT: ${{ vars.AMRFVS_GROQ_FREE_ACCOUNT }}
+          AMRFVS_GEMINI_FREE_ACCOUNT: ${{ vars.AMRFVS_GEMINI_FREE_ACCOUNT }}
+          AMRFVS_OPENROUTER_FREE_ACCOUNT: ${{ vars.AMRFVS_OPENROUTER_FREE_ACCOUNT }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: python -m amrfvs.free_reasoning collect --output state/ai-proposals --public-only
+      - uses: actions/upload-artifact@v4
+        with:
+          name: free-ai-proposals
+          path: state/ai-proposals/proposals.json
+          retention-days: 7
+  verify:
+    needs: generate
+    runs-on: ubuntu-latest
+    timeout-minutes: 95
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: free-ai-proposals
+          path: state/ai-proposals
+      - name: Install pinned Lean
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          cd "$work"
+          curl --fail --silent --show-error --location --retry 2 --max-time 120 https://github.com/leanprover/elan/releases/download/v4.4.0/elan-x86_64-unknown-linux-gnu.tar.gz -o elan.tar.gz
+          tar xzf elan.tar.gz
+          ./elan-init -y --default-toolchain none --no-modify-path
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.34.0
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Checkout fixed public research revision
+        run: |
+          git clone --no-checkout https://github.com/MT200024/hilbert-modularity-paper-i-.git state/public-research
+          git -C state/public-research checkout --detach 30039f342690da7b4a9c34295105beee8eaee81e
+      - name: Identify exact public build cache scope
+        id: build-cache
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd state/public-research
+          test "$(git rev-parse HEAD)" = 30039f342690da7b4a9c34295105beee8eaee81e
+          fingerprint="$(sha256sum lean-toolchain lake-manifest.json | sha256sum | cut -d' ' -f1)"
+          echo "prefix=amrfvs-public-lake-v1-${RUNNER_OS}-${RUNNER_ARCH}-${ImageOS:-ubuntu}-${ImageVersion:-unknown}-$(git rev-parse HEAD)-$fingerprint-" >> "$GITHUB_OUTPUT"
+      - name: Restore previous project build artifacts
+        id: restore-build
+        uses: actions/cache/restore@v4
+        with:
+          path: state/public-research/.lake/build
+          key: ${{ steps.build-cache.outputs.prefix }}${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            ${{ steps.build-cache.outputs.prefix }}
+      - name: Restore pinned Mathlib dependencies
+        working-directory: state/public-research
+        run: lake exe cache get
+      - name: Build pinned public research library
+        id: research-build
+        run: python -m amrfvs.execution_controller build --input public-research --checkout state/public-research --output state/public-build --trusted --threads 4 --timeout 3600
+      - name: Save incremental public project build artifacts
+        if: always() && !cancelled() && steps.research-build.outcome != 'skipped' && steps.restore-build.outcome == 'success'
+        uses: actions/cache/save@v4
+        with:
+          path: state/public-research/.lake/build
+          key: ${{ steps.build-cache.outputs.prefix }}${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Strictly replay validated proposals without provider credentials
+        run: python -m amrfvs.free_reasoning replay --checkout state/public-research --proposals state/ai-proposals/proposals.json --output state/ai-verification --trusted
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: free-ai-verified-results
+          path: state/ai-verification/
+          if-no-files-found: warn
+          retention-days: 14
