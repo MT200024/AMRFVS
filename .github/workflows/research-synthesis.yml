@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'amrfvs/research_synthesis.py'
+      - 'amrfvs/github_math_discovery.py'
       - '.github/workflows/research-synthesis.yml'
 permissions:
   contents: read
@@ -21,6 +22,25 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Test public repository screening
+        run: |
+          python - <<'PY'
+          from amrfvs.github_math_discovery import metadata, valid_path, valid_repo, attach_leads, LEADS
+          assert valid_repo("AxiomMath/Stacks")
+          assert not valid_repo("../Stacks")
+          assert not valid_path("../secret")
+          assert metadata({"full_name":"AxiomMath/Stacks","private":True,"archived":False}) is None
+          assert metadata({"full_name":"AxiomMath/Stacks","private":False,"archived":True}) is None
+          row=metadata({"full_name":"AxiomMath/Stacks","private":False,"archived":False,"license":{"spdx_id":"Apache-2.0"}})
+          assert row["license_screen"].startswith("permissive")
+          lead=dict(LEADS[0],declarations_found=[{"name":"geometricallyReduced_of_smooth"}],proof="untrusted")
+          catalog={"schema":1,"benchmark":"public-research","leads":[lead,dict(lead,revision="0"*40)]}
+          packet=attach_leads({"number":12,"origin":lead["original"]},catalog)
+          assert len(packet["external_repository_leads"])==1
+          assert "proof" not in packet["external_repository_leads"][0]
+          PY
+      - name: Discover and screen public mathematical GitHub repositories
+        run: python -m amrfvs.github_math_discovery --output state/github-math-discovery --public-search
       - name: Install pinned Lean
         shell: bash
         run: |
@@ -88,13 +108,14 @@ jobs:
         run: |
           set -euo pipefail
           test -f state/prior-evidence/prerequisites/summary.json
-          python -m amrfvs.research_synthesis --checkout state/public-research --diagnostics state/prior-evidence/prerequisites --output state/research-synthesis --trusted
+          python -m amrfvs.research_synthesis --checkout state/public-research --diagnostics state/prior-evidence/prerequisites --output state/research-synthesis --trusted --repository-catalog state/github-math-discovery/proof-leads.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: source-backed-research-development
           path: |
             state/research-synthesis/
+            state/github-math-discovery/
             state/public-build/
           if-no-files-found: warn
           retention-days: 14
