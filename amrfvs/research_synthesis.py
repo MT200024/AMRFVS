@@ -17,6 +17,7 @@ from . import public_prerequisite_campaign as previous
 from . import lean_declaration_index as idx, resource_manager as resources
 from .research_controller import write_new
 from .math_repository_registry import recommend as recommend_repositories
+from .literature_discovery import links_for
 
 MATHLIB_REV="5ed2965256430c3649e86755f9576b54eca72435"
 SOURCE_MAP={
@@ -89,7 +90,7 @@ def source_matches(lib,paths,words):
                                  revision=MATHLIB_REV))
     return sorted(rows,key=lambda r:(-r["score"],r["file"],r["line"]))[:16]
 
-def packets(root,diagnostic_root,out,repository_catalog=None):
+def packets(root,diagnostic_root,out,repository_catalog=None,literature_catalog=None):
     rows,_=previous.inventory(root)
     all_decls=idx.index(root)["declarations"]
     doc=read_small(root/"ASSUMPTIONS.md")
@@ -131,6 +132,13 @@ def packets(root,diagnostic_root,out,repository_catalog=None):
         # Local subject-based lookup on every obligation, including runs
         # without a network catalog. Never send goal text to a public service.
         packet['repository_recommendations']=recommend_repositories((name or '')+' '+source+' '+section)
+        packet['literature_reference_links']=links_for((name or '')+' '+source+' '+section)
+        # Bibliographic metadata is evidence only, not a proof or trusted code.
+        if literature_catalog is not None and literature_catalog.get('schema')==1 and literature_catalog.get('source')=='arxiv':
+            from .math_repository_registry import normalize
+            words=set(normalize((name or '')+' '+section).split())
+            papers=[p for p in literature_catalog.get('papers',[])[:12] if isinstance(p,dict) and isinstance(p.get('title'),str)]
+            packet['arxiv_metadata_leads']=sorted(papers,key=lambda p:-len(words & set(normalize(p['title']).split())))[:3]
         if repository_catalog is not None:
             from .github_math_discovery import attach_leads
             attach_leads(packet,repository_catalog)
@@ -199,7 +207,7 @@ def stage_replacement(root,out,packet,body):
         # Restored sources but compiled artifacts may be stale. No patched
         # build cache is saved or subsequently used in this workflow.
 
-def run(root,diagnostics,out,*,trusted=False,seconds=1000,repository_catalog=None):
+def run(root,diagnostics,out,*,trusted=False,seconds=1000,repository_catalog=None,literature_catalog=None):
     if trusted is not True: raise ValueError("Explicit trust required.")
     root=Path(root).resolve(); diagnostics=Path(diagnostics).resolve(); out=Path(out).resolve()
     if out.is_relative_to(root): raise ValueError("Output inside research checkout.")
@@ -207,7 +215,7 @@ def run(root,diagnostics,out,*,trusted=False,seconds=1000,repository_catalog=Non
         raise ValueError("Prior diagnostic artifact missing.")
     gh.public_plan(root,"public-research")
     out.mkdir(parents=True,exist_ok=False)
-    all_packets=packets(root,diagnostics,out,repository_catalog)
+    all_packets=packets(root,diagnostics,out,repository_catalog,literature_catalog)
     ctx=agent.context(root,gh.PUBLIC_MODULE,trusted=True)
     accepted=[]; staged=[]; tried=0; start=time.monotonic()
     for packet in all_packets:
@@ -248,10 +256,12 @@ def main():
     p.add_argument("--output",required=True)
     p.add_argument("--trusted",action="store_true")
     p.add_argument("--repository-catalog",help="Read-only public repository lead catalog")
+    p.add_argument("--literature-catalog",help="Public bibliographic metadata report")
     a=p.parse_args()
     try:
         catalog=json.loads(Path(a.repository_catalog).read_text(encoding='utf-8')) if a.repository_catalog else None
-        r=run(a.checkout,a.diagnostics,a.output,trusted=a.trusted,repository_catalog=catalog)
+        literature=json.loads(Path(a.literature_catalog).read_text(encoding='utf-8')) if a.literature_catalog else None
+        r=run(a.checkout,a.diagnostics,a.output,trusted=a.trusted,repository_catalog=catalog,literature_catalog=literature)
         print(json.dumps({k:v for k,v in r.items() if k!="replacement_experiment"},indent=2))
     except (ValueError,OSError,KeyError,TypeError,subprocess.CalledProcessError) as e:
         p.exit(1,"AMRFVS: "+str(e)+"\n")
