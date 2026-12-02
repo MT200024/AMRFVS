@@ -14,6 +14,7 @@ from urllib.error import HTTPError, URLError
 import xml.etree.ElementTree as ET
 from .math_repository_registry import normalize
 from .research_controller import write_new
+from .academic_sources import collect as collect_academic_sources
 
 ARXIV="https://export.arxiv.org/api/query"
 ATOM="{http://www.w3.org/2005/Atom}"
@@ -95,6 +96,8 @@ def run(output,*,public_search=False):
           "google":"manual links only; no automated search API",
           "public_requests":1,"paid_requests":0,"private_text_transmitted":False,
           "full_text_downloaded":False,"proofs_certified":0}
+    result["additional_sources"]=collect_academic_sources(public_search=True)
+    result["public_requests"]+=result["additional_sources"]["public_requests"]
     write_new(out/"literature.json",result)
     return result
 
