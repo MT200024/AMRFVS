@@ -69,11 +69,57 @@ CORE=(
     ("leanprover/lean4",None,"Apache-2.0","proof kernel and tools",
      ("verification","lean infrastructure","kernel","tactic")),
 )
+
+# Additional public sources reviewed on 2026-12-02. These are discovery
+# entries, not installed packages. Resolve and review a commit before reuse.
+EXPANSION=(
+    ("stacks/stacks-project",None,"NOASSERTION","literature reference only",
+     ("stacks project","algebraic geometry","scheme","smooth","etale","descent","cohomology","jacobian","curve","ring theory","henselian")),
+    ("rocq-prover/rocq",None,"LGPL-2.1","alternative proof assistant reference only",
+     ("formal verification","dependent type theory","proof kernel","rocq","coq")),
+    ("agda/agda",None,"NOASSERTION","alternative proof assistant reference only",
+     ("dependent type theory","formal verification","agda")),
+    ("teorth/pfr",None,"Apache-2.0","mathematical library",
+     ("additive combinatorics","freiman ruzsa","entropy","formalization","proof planning")),
+    ("HoTT/book",None,None,"literature reference only",
+     ("homotopy type theory","foundations","dependent type theory","univalence")),
+    ("rossant/awesome-math",None,"CC0-1.0","literature reference only",
+     ("literature","mathematical resources","mathematical references")),
+    ("sympy/sympy",None,"NOASSERTION","symbolic computation reference only",
+     ("symbolic computation","polynomial","identity","algebra","hypergeometric","simplification")),
+    ("sagemath/sage",None,"NOASSERTION","computer algebra reference only",
+     ("number theory","finite field","elliptic curve","modular forms","hypergeometric","number field","galois","jacobian","algebraic geometry")),
+    ("gap-system/gap",None,"GPL-2.0","computer algebra reference only",
+     ("group theory","representation","character","galois","finite group")),
+    ("Macaulay2/M2",None,None,"computer algebra reference only",
+     ("commutative algebra","algebraic geometry","ideal","groebner","syzygy","scheme")),
+    ("oscar-system/Oscar.jl",None,"NOASSERTION","computer algebra reference only",
+     ("number theory","algebraic geometry","group theory","ring theory","exact arithmetic")),
+    ("flintlib/flint",None,"LGPL-3.0","computer algebra reference only",
+     ("number theory","exact arithmetic","polynomial","finite field","integer")),
+    ("mpmath/mpmath",None,"BSD-3-Clause","numerical computation reference only",
+     ("high precision","numerical computation","special function","hypergeometric")),
+    ("numpy/numpy",None,"NOASSERTION","scientific computation reference only",
+     ("matrix","linear algebra","numerical computation","array")),
+    ("scipy/scipy",None,"BSD-3-Clause","scientific computation reference only",
+     ("numerical computation","optimization","special function","scientific computation")),
+    ("JuliaLang/julia",None,"MIT","scientific computing language reference only",
+     ("scientific computation","numerical computation","julia")),
+    ("networkx/networkx",None,"NOASSERTION","dependency planning reference only",
+     ("dependency graph","proof planning","graph theory","network")),
+    ("hendrycks/math",None,"MIT","AI benchmark reference only",
+     ("mathematical reasoning","benchmark","proof generation")),
+    ("google-deepmind/alphageometry",None,"Apache-2.0","AI reasoning research reference only",
+     ("geometry","symbolic reasoning","proof search","neural theorem proving")),
+    ("google-deepmind/mathematics_dataset",None,"Apache-2.0","AI benchmark reference only",
+     ("mathematical reasoning","benchmark","synthetic data")),
+)
+
 PERMISSIVE={"Apache-2.0","MIT","BSD-2-Clause","BSD-3-Clause","ISC"}
 
 def registry():
     result=[]
-    for n,rev,license,role,tags in CORE+NEW:
+    for n,rev,license,role,tags in CORE+NEW+EXPANSION:
         result.append({"repository":n,"revision":rev,"license":license,"role":role,"topics":list(tags),
                        "url":"https://github.com/"+n+("/tree/"+rev if rev else ""),
                        "reuse_status":"reference only" if "reference only" in role or license not in PERMISSIVE else
