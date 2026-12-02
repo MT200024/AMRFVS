@@ -5,6 +5,7 @@ on:
       - 'amrfvs/research_synthesis.py'
       - 'amrfvs/github_math_discovery.py'
       - 'amrfvs/math_repository_registry.py'
+      - 'amrfvs/literature_discovery.py'
       - '.github/workflows/research-synthesis.yml'
 permissions:
   contents: read
@@ -29,7 +30,7 @@ jobs:
           from amrfvs.github_math_discovery import metadata, valid_path, valid_repo, attach_leads, LEADS
           from amrfvs.math_repository_registry import registry, recommend, EXTRA_LEADS
           rows=registry()
-          assert len(rows)==25 and len({x["repository"] for x in rows})==25
+          assert len(rows)==45 and len({x["repository"] for x in rows})==45
           assert any(x["repository"]=="TauCetiProject/TauCeti" for x in recommend("Teichmuller naturality for a local field"))
           assert any(x["repository"]=="AxiomMath/Stacks" for x in recommend("smooth geometrically reduced scheme"))
           assert all(x["reuse_status"]=="reference only" for x in rows if x["license"] is None)
@@ -50,6 +51,24 @@ jobs:
           PY
       - name: Discover and screen public mathematical GitHub repositories
         run: python -m amrfvs.github_math_discovery --output state/github-math-discovery --public-search
+      - name: Test literature discovery privacy and metadata parser
+        run: |
+          python - <<'PY'
+          from amrfvs.literature_discovery import links_for, parse_atom, run
+          rows=links_for("smooth geometrically reduced scheme unpublished_secret_marker")
+          assert rows and all("unpublished_secret_marker" not in str(r) for r in rows)
+          assert any("https://stacks.math.columbia.edu/tag/056T" in r["stacks_tag_leads"] for r in rows)
+          feed=b'<feed xmlns="http://www.w3.org/2005/Atom"><entry><id>http://arxiv.org/abs/1234.56789v2</id><title>Example mathematics</title><author><name>A. Author</name></author></entry></feed>'
+          assert parse_atom(feed)[0]["arxiv_id"]=="1234.56789v2"
+          try: parse_atom(b'<!DOCTYPE feed><feed/>')
+          except ValueError: pass
+          else: raise AssertionError("Unsafe XML accepted")
+          try: run("should-not-exist")
+          except ValueError: pass
+          else: raise AssertionError("Unapproved search accepted")
+          PY
+      - name: Retrieve public arXiv literature metadata
+        run: python -m amrfvs.literature_discovery --output state/literature-discovery --public-search
       - name: Install pinned Lean
         shell: bash
         run: |
@@ -117,7 +136,7 @@ jobs:
         run: |
           set -euo pipefail
           test -f state/prior-evidence/prerequisites/summary.json
-          python -m amrfvs.research_synthesis --checkout state/public-research --diagnostics state/prior-evidence/prerequisites --output state/research-synthesis --trusted --repository-catalog state/github-math-discovery/proof-leads.json
+          python -m amrfvs.research_synthesis --checkout state/public-research --diagnostics state/prior-evidence/prerequisites --output state/research-synthesis --trusted --repository-catalog state/github-math-discovery/proof-leads.json --literature-catalog state/literature-discovery/literature.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -125,6 +144,7 @@ jobs:
           path: |
             state/research-synthesis/
             state/github-math-discovery/
+            state/literature-discovery/
             state/public-build/
           if-no-files-found: warn
           retention-days: 14
