@@ -88,7 +88,7 @@ def source_matches(lib,paths,words):
                                  revision=MATHLIB_REV))
     return sorted(rows,key=lambda r:(-r["score"],r["file"],r["line"]))[:16]
 
-def packets(root,diagnostic_root,out):
+def packets(root,diagnostic_root,out,repository_catalog=None):
     rows,_=previous.inventory(root)
     all_decls=idx.index(root)["declarations"]
     doc=read_small(root/"ASSUMPTIONS.md")
@@ -127,6 +127,9 @@ def packets(root,diagnostic_root,out):
                                "do_not_reuse_admitted_original":True},
                 "reasoning_request":"Develop a new mathematical proof and auxiliary lemmas for the exact type, citing pinned source declarations. Return a proof proposal, not certification.",
                 "network_dispatch":"disabled","status":"research packet; not a proof"}
+        if repository_catalog is not None:
+            from .github_math_discovery import attach_leads
+            attach_leads(packet,repository_catalog)
         write_new(out/("research-%02d.json"%n),packet)
         result.append(packet)
     return result
@@ -192,7 +195,7 @@ def stage_replacement(root,out,packet,body):
         # Restored sources but compiled artifacts may be stale. No patched
         # build cache is saved or subsequently used in this workflow.
 
-def run(root,diagnostics,out,*,trusted=False,seconds=1000):
+def run(root,diagnostics,out,*,trusted=False,seconds=1000,repository_catalog=None):
     if trusted is not True: raise ValueError("Explicit trust required.")
     root=Path(root).resolve(); diagnostics=Path(diagnostics).resolve(); out=Path(out).resolve()
     if out.is_relative_to(root): raise ValueError("Output inside research checkout.")
@@ -200,7 +203,7 @@ def run(root,diagnostics,out,*,trusted=False,seconds=1000):
         raise ValueError("Prior diagnostic artifact missing.")
     gh.public_plan(root,"public-research")
     out.mkdir(parents=True,exist_ok=False)
-    all_packets=packets(root,diagnostics,out)
+    all_packets=packets(root,diagnostics,out,repository_catalog)
     ctx=agent.context(root,gh.PUBLIC_MODULE,trusted=True)
     accepted=[]; staged=[]; tried=0; start=time.monotonic()
     for packet in all_packets:
@@ -240,9 +243,11 @@ def main():
     p.add_argument("--diagnostics",required=True)
     p.add_argument("--output",required=True)
     p.add_argument("--trusted",action="store_true")
+    p.add_argument("--repository-catalog",help="Read-only public repository lead catalog")
     a=p.parse_args()
     try:
-        r=run(a.checkout,a.diagnostics,a.output,trusted=a.trusted)
+        catalog=json.loads(Path(a.repository_catalog).read_text(encoding='utf-8')) if a.repository_catalog else None
+        r=run(a.checkout,a.diagnostics,a.output,trusted=a.trusted,repository_catalog=catalog)
         print(json.dumps({k:v for k,v in r.items() if k!="replacement_experiment"},indent=2))
     except (ValueError,OSError,KeyError,TypeError,subprocess.CalledProcessError) as e:
         p.exit(1,"AMRFVS: "+str(e)+"\n")
