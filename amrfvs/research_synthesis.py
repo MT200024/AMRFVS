@@ -16,6 +16,7 @@ from . import mathematical_proof_agent as agent, semantic_formalizer as sf
 from . import public_prerequisite_campaign as previous
 from . import lean_declaration_index as idx, resource_manager as resources
 from .research_controller import write_new
+from .math_repository_registry import recommend as recommend_repositories
 
 MATHLIB_REV="5ed2965256430c3649e86755f9576b54eca72435"
 SOURCE_MAP={
@@ -127,6 +128,9 @@ def packets(root,diagnostic_root,out,repository_catalog=None):
                                "do_not_reuse_admitted_original":True},
                 "reasoning_request":"Develop a new mathematical proof and auxiliary lemmas for the exact type, citing pinned source declarations. Return a proof proposal, not certification.",
                 "network_dispatch":"disabled","status":"research packet; not a proof"}
+        # Local subject-based lookup on every obligation, including runs
+        # without a network catalog. Never send goal text to a public service.
+        packet['repository_recommendations']=recommend_repositories((name or '')+' '+source+' '+section)
         if repository_catalog is not None:
             from .github_math_discovery import attach_leads
             attach_leads(packet,repository_catalog)
@@ -228,7 +232,7 @@ def run(root,diagnostics,out,*,trusted=False,seconds=1000,repository_catalog=Non
     replacement=None
     if staged:
         replacement=stage_replacement(root,out,*staged[0])
-    report={"research_packets":len(all_packets),"new_source_backed_attempts":tried,
+    report={"research_packets":len(all_packets),"repository_recommendations":sum(bool(p.get("repository_recommendations")) for p in all_packets),"external_source_leads":sum(len(p.get("external_repository_leads",[])) for p in all_packets),"new_source_backed_attempts":tried,
             "strict_reproof_candidates":len(accepted),"accepted_numbers":[n for _,_,n in accepted],
             "combined_replay":"passed" if replay else "not performed",
             "replacement_experiment":replacement,"manuscript_certified_count":0,
