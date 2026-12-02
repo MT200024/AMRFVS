@@ -1,0 +1,10 @@
+{
+  "purpose": "First authorized live Gemini public proof benchmark",
+  "requested_provider": "gemini",
+  "date": "2026-12-02",
+  "model": "gemini-3-flash-preview",
+  "max_gemini_requests": 3,
+  "public_benchmark_only": true,
+  "paid_fallback": false,
+  "note": "Activation marker only; existing protected workflow gates and environment secrets determine dispatch. No credential stored."
+}
