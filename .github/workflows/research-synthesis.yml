@@ -6,6 +6,7 @@ on:
       - 'amrfvs/github_math_discovery.py'
       - 'amrfvs/math_repository_registry.py'
       - 'amrfvs/literature_discovery.py'
+      - 'amrfvs/academic_sources.py'
       - '.github/workflows/research-synthesis.yml'
 permissions:
   contents: read
@@ -67,7 +68,24 @@ jobs:
           except ValueError: pass
           else: raise AssertionError("Unapproved search accepted")
           PY
-      - name: Retrieve public arXiv literature metadata
+      - name: Test academic metadata adapters and local reference routing
+        run: |
+          python - <<'PY'
+          from amrfvs.academic_sources import parse, references, collect, select_papers
+          a=parse("openalex",{"results":[{"id":"https://openalex.org/W123","display_name":"Hypergeometric functions","publication_year":2025}]})
+          b=parse("crossref",{"message":{"items":[{"DOI":"10.1234/demo","title":["Hypergeometric motives"]}]}})
+          c=parse("zbmath",{"result":[{"id":12345,"title":{"title":"Hypergeometric series"},"year":2024}]})
+          assert len(a)==len(b)==len(c)==1
+          assert c[0]["attribution"]["license_url"]=="https://creativecommons.org/licenses/by-sa/4.0/"
+          rows=references("Appell hypergeometric functions and Galois cohomology SECRET_TEST")
+          assert {r["provider"] for r in rows}=={"DLMF","nLab","EuDML"}
+          assert "SECRET_TEST" not in str(rows)
+          assert select_papers("hypergeometric",{"providers":[{"papers":a+b+c}]})
+          try: collect()
+          except ValueError: pass
+          else: raise AssertionError("Unapproved network search")
+          PY
+      - name: Retrieve public arXiv and academic literature metadata
         run: python -m amrfvs.literature_discovery --output state/literature-discovery --public-search
       - name: Install pinned Lean
         shell: bash
