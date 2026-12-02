@@ -8,6 +8,7 @@ import argparse
 import json
 from pathlib import Path
 import time
+from uuid import uuid4
 from . import execution_controller as ec
 from . import github_executor as gh
 from . import remote_checkpoint as cp
@@ -72,7 +73,8 @@ def run(checkout,mode,directory,*,trusted=False,rounds=8,steps=2,timeout=90,seco
             break
     # A fresh aggregate replay is required even for a partially complete run.
     # The runner's hard timeout additionally bounds an individual replay.
-    out=dest/("aggregate-"+str(time.time_ns()))
+    run_id=uuid4().hex
+    out=dest/("aggregate-"+run_id)
     result=ec.aggregate(root,p,paths,out,trusted=True,timeout=min(300,timeout*2))
     summary=dict(result,stop_reason=stop,completed_batches=len(history),
                  attempts_this_run=sum(b["steps_this_run"] for b in history),
@@ -86,7 +88,7 @@ def run(checkout,mode,directory,*,trusted=False,rounds=8,steps=2,timeout=90,seco
                                   "axle":"dispatch disabled pending authorized budget and compatible environment",
                                   "language_model":"not configured for autonomous inference"},
                  manuscript_certified_count=0)
-    write_new(dest/("campaign-"+str(time.time_ns())+".json"),summary)
+    write_new(dest/("campaign-"+run_id+".json"),summary)
     return summary
 
 def main():
