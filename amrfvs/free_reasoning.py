@@ -16,6 +16,7 @@ from urllib.request import Request, build_opener
 from urllib.error import HTTPError, URLError
 from .integrations import NoRedirect
 from .research_controller import write_new
+from . import free_provider_policy as policy
 
 PROVIDERS={
  "groq":("https://api.groq.com/openai/v1/chat/completions","openai/gpt-oss-120b","GROQ_API_KEY"),
@@ -96,13 +97,18 @@ def prompt(task):
       "If no solution is known, return an empty steps list. "
       "Mathematical target: "+row["statement"]+"\nPossible source leads (not all are proven applicable): "+", ".join(row["hints"]))
 
-def make_request(provider,task):
+def make_request(provider,task,*,selected_model=None):
     url,model,key_name=PROVIDERS[provider]
     # Free-account eligibility is account-side. Never activate a paid plan.
     if os.environ.get("AMRFVS_FREE_REASONING_ENABLED")!="true" or os.environ.get("AMRFVS_"+provider.upper()+"_FREE_ACCOUNT")!="true":
         raise ValueError("Explicit free-account confirmation missing")
     key=os.environ.get(key_name,"").strip()
     if not key: raise ValueError("Provider credential missing")
+    if selected_model is not None:
+        if provider=='gemini' and selected_model in policy.GEMINI_MODELS:
+            model=selected_model; url='https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent'
+        elif provider=='openrouter' and policy.FREE_ID.fullmatch(selected_model): model=selected_model
+        else: raise ValueError('Model not allowed by free policy')
     headers={"Content-Type":"application/json","Accept":"application/json","User-Agent":"AMRFVS-free-public-benchmark"}
     if provider=="gemini":
         headers["x-goog-api-key"]=key
@@ -137,43 +143,79 @@ def response_plan(provider,obj,task):
     if not isinstance(raw,str) or len(raw)>16000: raise ValueError("Invalid model result")
     return normalize_plan(json.loads(raw),task)
 
-def collect(output,*,public_only=False,provider_only=None):
-    if provider_only is not None and provider_only not in PROVIDERS: raise ValueError('Unknown provider')
+def collect(output,*,public_only=False,provider_only=None,state_path=None):
+    if provider_only not in ("gemini","openrouter"): raise ValueError("Select exactly one supported provider")
     if public_only is not True: raise ValueError("Only public fixed benchmarks supported")
     out=Path(output);out.mkdir(parents=True,exist_ok=False)
-    report={"schema":1,"scope":"fixed public benchmark","attempts":[],"requests":0,"maximum_requests":len(TASKS) if provider_only else MAX_REQUESTS,
-            "paid_fallback":False,"private_text_transmitted":False,"billing_verified":False}
-    for provider,(_,model,_) in PROVIDERS.items():
-        if provider_only is not None and provider!=provider_only: continue
+    provider=provider_only
+    _,_,key_name=PROVIDERS[provider]
+    state=policy.load_state(state_path,provider)
+    report={"schema":1,"scope":"fixed public benchmark","attempts":[],"requests":0,"maximum_requests":3,
+            "metadata_requests":0,"paid_fallback":False,"private_text_transmitted":False,"billing_verified":False}
+    def execute():
+        try:
+            make_request(provider,"smoke") # validate account gates without dispatch
+        except ValueError as e:
+            report["preflight"]={"status":"not dispatched","reason":str(e)}; return
+        if state["not_before"]>time.time() or state["requests"]>=policy.DAILY_CAP:
+            report["preflight"]={"status":"local budget or cooldown","not_before":state["not_before"]}; return
+        try:
+            discovered=policy.discover(provider,os.environ[key_name].strip())
+            report["preflight"]=discovered
+            report["metadata_requests"]=discovered["metadata_requests"]
+        except HTTPError as e:
+            diag=policy.diagnostic(e)
+            report["preflight"]={"status":"metadata request failed",**diag}
+            if diag["http_status"] in (429,503):
+                state["not_before"]=int(time.time())+max(900,diag.get("retry_after_seconds",0))
+            return
+        except (OSError,URLError,ValueError,TypeError,AttributeError,KeyError) as e:
+            report["preflight"]={"status":"metadata unavailable","error_type":type(e).__name__};return
+        models=discovered["models"][:2]
+        if not models: return
+        quota=discovered.get("quota")
+        remaining=quota.get("remaining") if isinstance(quota,dict) else None
+        # OpenRouter provides account-wide remaining quota when available;
+        # older schemas may omit it. Local cap is only this workflow's budget.
+        budget=min(3,policy.DAILY_CAP-state["requests"],remaining if type(remaining) is int else 3)
+        if budget<=0: return
+        model_i=0
         for task in TASKS:
-            row={"provider":provider,"model":model,"task":task,"status":"not dispatched"}
-            try:
-                req=make_request(provider,task)
-            except ValueError as e:
-                row["reason"]=str(e)
+            while report["requests"]<budget:
+                model=models[model_i]
+                row={"provider":provider,"model":model,"task":task,"status":"not dispatched"}
+                req=make_request(provider,task,selected_model=model)
+                report["requests"]+=1;state["requests"]+=1
+                policy.save_state(state_path,state)
+                try:
+                    with build_opener(NoRedirect()).open(req,timeout=90) as response:
+                        data=response.read(1_000_001)
+                    if len(data)>1_000_000: raise ValueError("Response size limit")
+                    plan=response_plan(provider,json.loads(data),task)
+                    row.update(status="candidate",plan=plan)
+                except HTTPError as e:
+                    diag=policy.diagnostic(e)
+                    row.update(status="provider stopped",**diag)
+                    code=diag["http_status"]
+                    # One alternate reviewed free model on unavailability only,
+                    # never on quota, authentication, billing or explicit cooldown.
+                    if code in (404,503) and "retry_after_seconds" not in diag and model_i+1<len(models) and report["requests"]<budget:
+                        report["attempts"].append(row);model_i+=1;time.sleep(10);continue
+                    if code in (429,503):
+                        state["not_before"]=int(time.time())+max(900,diag.get("retry_after_seconds",0))
+                except (OSError,URLError,ValueError,KeyError,TypeError,IndexError) as e:
+                    row.update(status="unavailable or rejected candidate",error_type=type(e).__name__)
                 report["attempts"].append(row)
-                break
-            if report["requests"]>=MAX_REQUESTS: break
-            report["requests"]+=1
-            try:
-                with build_opener(NoRedirect()).open(req,timeout=90) as response:
-                    data=response.read(1_000_001)
-                if len(data)>1_000_000: raise ValueError("Response size limit")
-                plan=response_plan(provider,json.loads(data),task)
-                row.update(status="candidate",plan=plan)
-            except HTTPError as e:
-                row.update(status="provider stopped",http_status=e.code)
-                e.close()
-            except (OSError,URLError,ValueError,KeyError,TypeError,IndexError) as e:
-                row.update(status="unavailable or rejected candidate",error_type=type(e).__name__)
-            report["attempts"].append(row)
-            # Never retry a failed call or switch to a paid endpoint.
-            if row["status"]=="provider stopped" or row["status"]=="unavailable or rejected candidate": break
-            time.sleep(2)
+                if row["status"]!="candidate": return
+                time.sleep(3);break
+            if report["requests"]>=budget: break
+    try: execute()
+    finally: policy.save_state(state_path,state)
+    report["local_budget"]=state
     write_new(out/"proposals.json",report)
-    print(json.dumps({"requests":report["requests"],"candidate_count":sum(r["status"]=="candidate" for r in report["attempts"]),
-                      "statuses":[{k:v for k,v in r.items() if k!="plan"} for r in report["attempts"]],
-                      "billing_verified":False},indent=2))
+    print(json.dumps({**{k:v for k,v in report.items() if k!="attempts"},
+                      "candidate_count":sum(r["status"]=="candidate" for r in report["attempts"]),
+                      "statuses":[{k:v for k,v in r.items() if k!="plan"} for r in report["attempts"]]},indent=2))
     return report
 
 def load_retained(path):
@@ -255,12 +297,12 @@ def import_deepseek(input_path,task,output):
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     subs=p.add_subparsers(dest="mode",required=True)
-    c=subs.add_parser("collect");c.add_argument("--output",required=True);c.add_argument("--public-only",action="store_true");c.add_argument("--provider",choices=PROVIDERS)
+    c=subs.add_parser("collect");c.add_argument("--output",required=True);c.add_argument("--public-only",action="store_true");c.add_argument("--provider",choices=("gemini","openrouter"),required=True);c.add_argument("--state")
     r=subs.add_parser("replay");r.add_argument("--checkout",required=True);r.add_argument("--proposals",required=True);r.add_argument("--output",required=True);r.add_argument("--trusted",action="store_true");r.add_argument("--retained")
     d=subs.add_parser("import-deepseek");d.add_argument("--input",required=True);d.add_argument("--task",choices=TASKS,required=True);d.add_argument("--output",required=True)
     a=p.parse_args()
     try:
-        if a.mode=="collect": collect(a.output,public_only=a.public_only,provider_only=a.provider)
+        if a.mode=="collect": collect(a.output,public_only=a.public_only,provider_only=a.provider,state_path=a.state)
         elif a.mode=="replay": replay(a.checkout,a.proposals,a.output,trusted=a.trusted,retained=a.retained)
         else: import_deepseek(a.input,a.task,a.output)
     except (ValueError,OSError,TypeError,KeyError) as e:

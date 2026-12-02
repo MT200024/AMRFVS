@@ -1,5 +1,5 @@
 {
-  "purpose": "Independent Gemini 3.8 Flash retest and OpenRouter free-model test after queue repair",
+  "purpose": "Live free model discovery, alternate model selection and rate-limit diagnostics",
   "requested_providers": [
     "gemini",
     "openrouter"
