@@ -18,6 +18,7 @@ from . import lean_declaration_index as idx, resource_manager as resources
 from .research_controller import write_new
 from .math_repository_registry import recommend as recommend_repositories
 from .literature_discovery import links_for
+from .academic_sources import references as academic_references, select_papers
 
 MATHLIB_REV="5ed2965256430c3649e86755f9576b54eca72435"
 SOURCE_MAP={
@@ -133,12 +134,14 @@ def packets(root,diagnostic_root,out,repository_catalog=None,literature_catalog=
         # without a network catalog. Never send goal text to a public service.
         packet['repository_recommendations']=recommend_repositories((name or '')+' '+source+' '+section)
         packet['literature_reference_links']=links_for((name or '')+' '+source+' '+section)
+        packet['academic_reference_links']=academic_references((name or '')+' '+source+' '+section)
         # Bibliographic metadata is evidence only, not a proof or trusted code.
         if literature_catalog is not None and literature_catalog.get('schema')==1 and literature_catalog.get('source')=='arxiv':
             from .math_repository_registry import normalize
             words=set(normalize((name or '')+' '+section).split())
             papers=[p for p in literature_catalog.get('papers',[])[:12] if isinstance(p,dict) and isinstance(p.get('title'),str)]
             packet['arxiv_metadata_leads']=sorted(papers,key=lambda p:-len(words & set(normalize(p['title']).split())))[:3]
+            packet['academic_metadata_leads']=select_papers((name or '')+' '+section,literature_catalog.get('additional_sources',{}))
         if repository_catalog is not None:
             from .github_math_discovery import attach_leads
             attach_leads(packet,repository_catalog)
