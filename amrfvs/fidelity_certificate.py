@@ -52,7 +52,14 @@ def reference(row,name):
     # The reference proposition comes from the grammar, never the candidate.
     # Equality of types via rfl is intentionally conservative, rejecting
     # non-definitionally-equal logical equivalences as unconfirmed.
-    proof=translation["header"]+"\n  exact @"+name+"\n"
+    # The generated binder is normally introduced before tactics. Move it
+    # into an explicit forall so exact @candidate checks the entire type.
+    header=translation["header"]
+    prefix="theorem "+target+" "
+    binders,sep,body=header[len(prefix):].partition(" : Nat) : ")
+    if not sep:
+        raise ValueError("Unexpected reference grammar.")
+    proof=prefix+": ∀ "+binders+" : Nat), "+body+"\n  exact @"+name+"\n"
     bridge="theorem "+equality+" : (type_of% @"+name+") = (type_of% @"+target+") := by\n  rfl\n"
     return {"blocks":[proof,bridge],"targets":[target,equality,name],
             "reference_header":translation["header"],"reference_sha256":sha(translation["header"])}
