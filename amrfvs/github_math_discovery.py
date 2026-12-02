@@ -16,6 +16,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlencode
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 from .research_controller import write_new
+from .math_repository_registry import registry, EXTRA_LEADS
 
 API="https://api.github.com"
 TOOLCHAIN="leanprover/lean4:v4.34.0"
@@ -28,6 +29,8 @@ QUERIES=(
     "Lean modular forms Galois is:public archived:false",
     "Lean autoformalization proof search is:public archived:false",
     "Fermat last theorem Lean is:public archived:false",
+    "Lean number theory formalization is:public archived:false",
+    "Lean proof search is:public archived:false",
 )
 SEEDS={
     "AxiomMath/Stacks":"algebraic geometry",
@@ -66,6 +69,8 @@ LEADS=(
      "role":"supporting algebraic proof dependencies",
      "dependencies":["smooth localization over perfect fields","regular local rings are domains","algebraic closure base change"]},
 )
+LEADS=LEADS+EXTRA_LEADS
+
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self,req,fp,code,msg,headers,newurl): return None
 
@@ -212,6 +217,7 @@ def run(output,*,public_search=False):
         inspect(reader,row,STACKS if row["repository"]=="AxiomMath/Stacks" else None)
     report={"searches":searches,"repositories":ranked,"repository_count":len(ranked),
             "inspected_repository_count":sum("revision" in r for r in ranked),
+            "permanent_registry":registry(),"permanent_registry_count":len(registry()),
             "research_leads":leads,"source_leads_found":sum(bool(r.get("declarations_found")) for r in leads),
             "requests":reader.requests,"request_limit":reader.limit,"rate_limit_or_access_block":reader.blocked,
             "errors":reader.errors,"paid_api_requests":0,"credentials_used":False,
