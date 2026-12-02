@@ -4,6 +4,7 @@ on:
     paths:
       - 'amrfvs/research_synthesis.py'
       - 'amrfvs/github_math_discovery.py'
+      - 'amrfvs/math_repository_registry.py'
       - '.github/workflows/research-synthesis.yml'
 permissions:
   contents: read
@@ -26,6 +27,14 @@ jobs:
         run: |
           python - <<'PY'
           from amrfvs.github_math_discovery import metadata, valid_path, valid_repo, attach_leads, LEADS
+          from amrfvs.math_repository_registry import registry, recommend, EXTRA_LEADS
+          rows=registry()
+          assert len(rows)==25 and len({x["repository"] for x in rows})==25
+          assert any(x["repository"]=="TauCetiProject/TauCeti" for x in recommend("Teichmuller naturality for a local field"))
+          assert any(x["repository"]=="AxiomMath/Stacks" for x in recommend("smooth geometrically reduced scheme"))
+          assert all(x["reuse_status"]=="reference only" for x in rows if x["license"] is None)
+          assert any(x["number"]==48 for x in EXTRA_LEADS)
+          assert recommend("unrelatedzzzz")==[]
           assert valid_repo("AxiomMath/Stacks")
           assert not valid_repo("../Stacks")
           assert not valid_path("../secret")
