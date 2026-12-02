@@ -19,7 +19,7 @@ from .research_controller import write_new
 
 PROVIDERS={
  "groq":("https://api.groq.com/openai/v1/chat/completions","openai/gpt-oss-120b","GROQ_API_KEY"),
- "gemini":("https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent","gemini-3-flash-preview","GEMINI_API_KEY"),
+ "gemini":("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent","gemini-3.8-flash","GEMINI_API_KEY"),
  "openrouter":("https://openrouter.ai/api/v1/chat/completions","openrouter/free","OPENROUTER_API_KEY"),
 }
 # Frozen public goals from the existing public research benchmark.
