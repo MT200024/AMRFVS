@@ -5,6 +5,7 @@ Keep existing artifacts. Never clean caches, change versions or buy compute.
 import os
 from pathlib import Path
 import shutil
+import signal
 import subprocess
 import time
 
@@ -28,6 +29,26 @@ def environment(threads):
         env.pop(k,None)
     env["LEAN_NUM_THREADS"]=str(threads)
     return env
+
+def run_build(cmd,*,cwd,env,handle,timeout):
+    """On POSIX, stop Lake and its compiler children before saving artifacts."""
+    if os.name!="posix":
+        try:
+            return subprocess.run(cmd,cwd=cwd,env=env,stdout=handle,stderr=subprocess.STDOUT,
+                                  timeout=timeout,check=False,shell=False).returncode
+        except subprocess.TimeoutExpired:
+            return None
+    with subprocess.Popen(cmd,cwd=cwd,env=env,stdout=handle,stderr=subprocess.STDOUT,
+                          shell=False,start_new_session=True) as p:
+        try:
+            return p.wait(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            try:
+                os.killpg(p.pid,signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            p.wait()
+            return None
 
 def build(checkout,module,log_dir,*,trusted=False,threads=2,timeout=1800):
     from .axiom_audit import NAME
@@ -60,19 +81,14 @@ def build(checkout,module,log_dir,*,trusted=False,threads=2,timeout=1800):
         env=environment(n)
         env["ELAN_TOOLCHAIN"]=pin
         with log.open("xb") as handle:
-            try:
-                p=subprocess.run([lake,"build",module],cwd=root,env=env,stdout=handle,
-                                 stderr=subprocess.STDOUT,timeout=remaining,check=False,shell=False)
-                rc=p.returncode
-            except subprocess.TimeoutExpired:
-                rc=None
+            rc=run_build([lake,"build",module],cwd=root,env=env,handle=handle,timeout=remaining)
         # Read a bounded tail; complete logs remain available locally.
         with log.open("rb") as handle:
             handle.seek(max(0,log.stat().st_size-2_000_000))
             text=handle.read().decode("utf-8",errors="replace")
         unchanged=manifest.read_bytes()==before and (root/"lean-toolchain").read_text(encoding="utf-8").strip()==pin
         ok=rc==0 and unchanged and artifact.is_file()
-        attempts.append({"threads":n,"returncode":rc,"log":str(log),"resource_failure":resource_failure(text)})
+        attempts.append({"threads":n,"returncode":rc,"log":str(log),"resource_failure":resource_failure(text),"timed_out":rc is None})
         if ok:
             return {"status":"passed","toolchain":pin,"attempts":attempts}
         if not unchanged:
