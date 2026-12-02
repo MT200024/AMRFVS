@@ -50,7 +50,7 @@ jobs:
   public-research:
     needs: public-fixture
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 110
     steps:
       - uses: actions/checkout@v4
         with:
@@ -73,10 +73,35 @@ jobs:
         run: |
           git clone --no-checkout https://github.com/MT200024/hilbert-modularity-paper-i-.git state/public-research
           git -C state/public-research checkout --detach 30039f342690da7b4a9c34295105beee8eaee81e
+      - name: Identify exact public build cache scope
+        id: build-cache
+        shell: bash
+        run: |
+          set -euo pipefail
           cd state/public-research
-          lake exe cache get
+          test "$(git rev-parse HEAD)" = 30039f342690da7b4a9c34295105beee8eaee81e
+          fingerprint="$(sha256sum lean-toolchain lake-manifest.json | sha256sum | cut -d' ' -f1)"
+          echo "prefix=amrfvs-public-lake-v1-${RUNNER_OS}-${RUNNER_ARCH}-${ImageOS:-ubuntu}-${ImageVersion:-unknown}-$(git rev-parse HEAD)-$fingerprint-" >> "$GITHUB_OUTPUT"
+      - name: Restore previous project build artifacts
+        id: restore-build
+        uses: actions/cache/restore@v4
+        with:
+          path: state/public-research/.lake/build
+          key: ${{ steps.build-cache.outputs.prefix }}${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            ${{ steps.build-cache.outputs.prefix }}
+      - name: Restore pinned Mathlib dependencies
+        working-directory: state/public-research
+        run: lake exe cache get
       - name: Build pinned public research library
-        run: python -m amrfvs.execution_controller build --input public-research --checkout state/public-research --output state/public-build --trusted --threads 2 --timeout 1500
+        id: research-build
+        run: python -m amrfvs.execution_controller build --input public-research --checkout state/public-research --output state/public-build --trusted --threads 4 --timeout 3600
+      - name: Save incremental public project build artifacts
+        if: always() && !cancelled() && steps.research-build.outcome != 'skipped' && steps.restore-build.outcome == 'success'
+        uses: actions/cache/save@v4
+        with:
+          path: state/public-research/.lake/build
+          key: ${{ steps.build-cache.outputs.prefix }}${{ github.run_id }}-${{ github.run_attempt }}
       - name: Run public exact-type candidate campaign
         run: python -m amrfvs.continuous_remote --input public-research --checkout state/public-research --directory state/public-campaign --trusted --rounds 8 --steps 2 --timeout 90 --seconds 900
       - uses: actions/upload-artifact@v4
