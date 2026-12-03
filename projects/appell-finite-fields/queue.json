@@ -143,6 +143,26 @@
       "names": [
         "AppellFF.character_minus_one_nonzero"
       ]
+    },
+    {
+      "depends": [
+        "greene-coefficient-gauss"
+      ],
+      "id": "shifted-greene-top",
+      "module": "AppellFF.AutoGreeneTop",
+      "names": [
+        "AppellFF.shifted_binom_top"
+      ]
+    },
+    {
+      "depends": [
+        "greene-coefficient-gauss"
+      ],
+      "id": "shifted-greene-lower",
+      "module": "AppellFF.AutoGreeneLower",
+      "names": [
+        "AppellFF.shifted_binom_pair"
+      ]
     }
   ]
 }

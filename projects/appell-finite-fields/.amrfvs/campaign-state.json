@@ -10,14 +10,14 @@
   },
   "manuscript_certified_count": 0,
   "provider_calls": 0,
-  "queued_declarations": 41,
+  "queued_declarations": 43,
   "regression_fixtures_passed": 0,
-  "run_id": "47198461257",
+  "run_id": "47199471121",
   "schema": 1,
-  "source_revision": "369c11229e45605161e2e3b7bae6b65faa2830f5",
-  "strictly_audited_declarations": 41,
+  "source_revision": "c3d324eb9e0c15e93bb81800a496e575c8fe4ad0",
+  "strictly_audited_declarations": 43,
   "task_counts": {
-    "strict_pass": 13
+    "strict_pass": 15
   },
   "tasks": {
     "binom-comparison": {
@@ -123,6 +123,18 @@
     "jacobi-complete": {
       "names": [
         "AppellFF.jacobi_gauss_complete"
+      ],
+      "status": "strict_pass"
+    },
+    "shifted-greene-lower": {
+      "names": [
+        "AppellFF.shifted_binom_pair"
+      ],
+      "status": "strict_pass"
+    },
+    "shifted-greene-top": {
+      "names": [
+        "AppellFF.shifted_binom_top"
       ],
       "status": "strict_pass"
     }
