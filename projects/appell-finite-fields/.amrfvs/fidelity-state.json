@@ -61,11 +61,11 @@
     {
       "id": "M06",
       "label": "Lemma 2.1",
-      "status": "unresolved",
+      "status": "proof_evidence_present_source_review_pending",
       "proof_declarations": [
         "AppellFF.manuscript_lemma_2_1"
       ],
-      "audit_coverage": false,
+      "audit_coverage": true,
       "missing": [
         "Kernel verification of canonical trace-character and integer-power specialization; final review of prime-field trace interpretation."
       ],
@@ -74,11 +74,11 @@
     {
       "id": "M07",
       "label": "Lemma 2.2",
-      "status": "unresolved",
+      "status": "proof_evidence_present_source_review_pending",
       "proof_declarations": [
         "AppellFF.manuscript_lemma_2_2"
       ],
-      "audit_coverage": false,
+      "audit_coverage": true,
       "missing": [
         "Kernel verification of canonical trace-character specialization; final review of prime-field trace interpretation."
       ],

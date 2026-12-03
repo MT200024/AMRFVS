@@ -202,6 +202,37 @@
       "names": [
         "AppellFF.binom_nonzero_of_ne"
       ]
+    },
+    {
+      "depends": [
+        "trace-char-nontrivial"
+      ],
+      "id": "trace-reflection",
+      "module": "AppellFF.AutoTraceReflection",
+      "names": [
+        "AppellFF.manuscript_lemma_2_1"
+      ]
+    },
+    {
+      "depends": [
+        "trace-char-nontrivial"
+      ],
+      "id": "trace-jacobi",
+      "module": "AppellFF.AutoTraceJacobi",
+      "names": [
+        "AppellFF.manuscript_lemma_2_2"
+      ]
+    },
+    {
+      "depends": [
+        "shifted-greene-lower",
+        "binom-ne-zero"
+      ],
+      "id": "normalized-shifted-coeff",
+      "module": "AppellFF.AutoNormalizedCoeff",
+      "names": [
+        "AppellFF.normalized_shifted_binom"
+      ]
     }
   ]
 }
