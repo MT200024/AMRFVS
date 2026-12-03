@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "source_revision": "95d6b2b8d02babcacfbfe39b369208e22cdd16d6",
-  "run_id": "47073888692",
+  "source_revision": "a93dd5a9141b2ff45aa2bc9a7ee04aba0a001713",
+  "run_id": "47075588980",
   "tasks": {
     "foundation": {
       "status": "strict_pass",
@@ -36,13 +36,12 @@
       ]
     },
     "character-sums": {
-      "status": "build_failed",
+      "status": "strict_pass",
       "names": [
         "AppellFF.sum_nontrivial_character",
         "AppellFF.character_neg_one_sq",
         "AppellFF.q_ne_zero"
-      ],
-      "exit_code": 1
+      ]
     },
     "boundary-values": {
       "status": "strict_pass",
@@ -67,10 +66,9 @@
   "manuscript_certified_count": 0,
   "provider_calls": 0,
   "authorized_additional_spend_usd": 0,
-  "strictly_audited_declarations": 30,
+  "strictly_audited_declarations": 33,
   "queued_declarations": 33,
   "task_counts": {
-    "strict_pass": 4,
-    "build_failed": 1
+    "strict_pass": 5
   }
 }
