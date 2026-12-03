@@ -1,0 +1,164 @@
+name: AMRFVS continuous research
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/continuous-research.yml']
+  workflow_dispatch:
+    inputs:
+      project:
+        type: choice
+        options: [appell]
+        default: appell
+      expected_revision:
+        description: Expected research checkpoint revision
+        type: string
+        default: ''
+permissions:
+  contents: read
+concurrency:
+  group: amrfvs-continuous-appell
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.repository == 'MT200024/AMRFVS' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    outputs:
+      revision: ${{ steps.select.outputs.revision }}
+      eligible: ${{ steps.select.outputs.eligible }}
+    defaults:
+      run:
+        working-directory: projects/appell-finite-fields
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: amrfvs/appell-finite-fields
+          persist-credentials: false
+      - name: Select next eligible research batch
+        id: select
+        env:
+          EXPECTED_REVISION: ${{ inputs.expected_revision }}
+        run: |
+          set -euo pipefail
+          revision=$(git rev-parse HEAD)
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
+          if [ -n "$EXPECTED_REVISION" ] && [ "$revision" != "$EXPECTED_REVISION" ]; then
+            echo "eligible=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          set +e
+          python3 research_planner.py prepare research-plan.json .amrfvs/research-state.json /tmp/amrfvs-manifest.json
+          rc=$?
+          set -e
+          if [ "$rc" = 3 ]; then
+            echo "eligible=false" >> "$GITHUB_OUTPUT"
+          elif [ "$rc" = 0 ]; then
+            echo "eligible=true" >> "$GITHUB_OUTPUT"
+          else
+            exit "$rc"
+          fi
+      - name: Install pinned Lean
+        if: steps.select.outputs.eligible == 'true'
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 2 https://github.com/leanprover/elan/releases/download/v4.4.0/elan-x86_64-unknown-linux-gnu.tar.gz -o "$RUNNER_TEMP/elan.tar.gz"
+          tar xzf "$RUNNER_TEMP/elan.tar.gz" -C "$RUNNER_TEMP"
+          "$RUNNER_TEMP/elan-init" -y --default-toolchain none --no-modify-path
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Restore pinned Mathlib
+        if: steps.select.outputs.eligible == 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          lean --version | tee evidence/lean-version.txt
+          lake update 2>&1 | tee evidence/lake-update.log
+          lake exe cache get 2>&1 | tee evidence/cache.log
+      - name: Generate and verify next campaign
+        if: steps.select.outputs.eligible == 'true'
+        run: |
+          set -euo pipefail
+          export GITHUB_SHA="$(git rev-parse HEAD)"
+          python3 continuous.py
+      - name: Preserve evidence and source export
+        if: always() && steps.select.outputs.eligible == 'true'
+        run: |
+          mkdir -p evidence
+          tar -czf evidence/appell-candidate-source.tar.gz AppellFF AppellFF.lean Audit.lean audit.py campaign.py autonomous.py research_planner.py continuous.py publish.py promote_continuous.py fidelity_engine.py research-plan.json manuscript-register.json queue.json lakefile.toml lean-toolchain lake-manifest.json README.md
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.select.outputs.eligible == 'true'
+        with:
+          name: appell-continuous-evidence
+          path: projects/appell-finite-fields/evidence/
+          retention-days: 30
+  providers:
+    if: github.event_name == 'push' && github.repository == 'MT200024/AMRFVS' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 369c11229e45605161e2e3b7bae6b65faa2830f5
+          persist-credentials: false
+      - name: Optional public free-tier provider smoke test
+        working-directory: projects/appell-finite-fields
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          AMRFVS_OPENROUTER_FREE_MODEL: ${{ vars.AMRFVS_OPENROUTER_FREE_MODEL }}
+          AMRFVS_GEMINI_FREE_MODEL: ${{ vars.AMRFVS_GEMINI_FREE_MODEL }}
+          AMRFVS_GEMINI_FREE_ONLY: ${{ vars.AMRFVS_GEMINI_FREE_ONLY }}
+        run: python3 provider_manager.py "$RUNNER_TEMP/provider-state.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: amrfvs-provider-receipt
+          path: ${{ runner.temp }}/provider-state.json
+          retention-days: 30
+  checkpoint:
+    needs: [verify, providers]
+    if: always() && needs.verify.result == 'success' && needs.verify.outputs.eligible == 'true' && github.repository == 'MT200024/AMRFVS' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.verify.outputs.revision }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: appell-continuous-evidence
+          path: projects/appell-finite-fields/evidence
+      - uses: actions/download-artifact@v4
+        if: needs.providers.result == 'success'
+        with:
+          name: amrfvs-provider-receipt
+          path: projects/appell-finite-fields/evidence
+      - name: Promote only combined-audited declarations and checkpoint
+        working-directory: projects/appell-finite-fields
+        run: |
+          set -euo pipefail
+          export GITHUB_SHA="$(git rev-parse HEAD)"
+          python3 promote_continuous.py
+          git config user.name "AMRFVS controller"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f .amrfvs/campaign-state.json .amrfvs/autonomous-state.json .amrfvs/research-state.json .amrfvs/fidelity-state.json
+          if test -f .amrfvs/provider-state.json; then git add -f .amrfvs/provider-state.json; fi
+          git add queue.json AppellFF
+          git diff --cached --quiet && exit 0
+          git commit -m "AMRFVS: promote continuous research checkpoint [skip ci]"
+          git push origin HEAD:refs/heads/amrfvs/appell-finite-fields
+      - name: Dispatch next productive campaign
+        working-directory: projects/appell-finite-fields
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ready=$(python3 -c 'import json; print(str(json.load(open(".amrfvs/research-state.json"))["handoff"]["automatic_dispatch"]).lower())')
+          if [ "$ready" = true ]; then
+            revision=$(git rev-parse HEAD)
+            gh workflow run continuous-research.yml --repo MT200024/AMRFVS --ref main -f project=appell -f expected_revision="$revision"
+            echo "Dispatched next research campaign from $revision."
+          else
+            echo "No productive untried tasks remain within the reviewed plan."
+          fi
