@@ -98,13 +98,13 @@
       "title": "Appell’s Hypergeometric Series over Finite Fields",
       "repo": "MT200024/AMRFVS",
       "branch": "amrfvs/appell-finite-fields",
-      "runFilter": "AMRFVS Appell finite-field pilot",
+      "runFilter": "AMRFVS continuous research",
       "metrics": [
         {
-          "label": "Run 3 audited declarations (previous normalization)",
-          "value": "18/18",
-          "n": 18,
-          "total": 18
+          "label": "Run 6 combined strict audit (frozen)",
+          "value": "39/39",
+          "n": 39,
+          "total": 39
         },
         {
           "label": "Manuscript certificates",
@@ -113,41 +113,25 @@
           "total": 9
         },
         {
-          "label": "New campaign targets",
-          "value": "33"
+          "label": "New supporting targets in v0.5 plan",
+          "value": "6"
         }
       ],
       "tasks": [
-        "Run bounded 33-declaration verification queue",
-        "Complete exact character enumeration and primitive additive character correspondence",
-        "Review manuscript identities and develop main transformations"
+        "Generate successive campaigns from dependency-ready obligations",
+        "Develop Greene coefficient and shifted Gauss-sum identities",
+        "Review exact manuscript correspondence (authoritative source required)"
       ],
-      "evidence": "https://github.com/MT200024/AMRFVS/actions/runs/47064817891",
-      "export": "https://github.com/MT200024/AMRFVS/actions/runs/47064817891/artifacts/15699148822",
+      "evidence": "https://github.com/MT200024/AMRFVS/actions/runs/47169451158",
       "source": "https://github.com/MT200024/AMRFVS/tree/amrfvs/appell-finite-fields/projects/appell-finite-fields",
-      "auditSource": "projects/appell-finite-fields/Audit.lean",
-      "auditNames": [
-        "AppellFF.q",
-        "AppellFF.g",
-        "AppellFF.j",
-        "AppellFF.binom",
-        "AppellFF.charDelta",
-        "AppellFF.fieldDelta",
-        "AppellFF.trivial_gauss",
-        "AppellFF.gauss_nonzero",
-        "AppellFF.inverse_additive_product",
-        "AppellFF.jacobi_comm",
-        "AppellFF.mcCarthy2",
-        "AppellFF.appell1",
-        "AppellFF.appell2",
-        "AppellFF.appell3",
-        "AppellFF.appell4",
-        "AppellFF.appell1_zero_left",
-        "AppellFF.mcCarthy2_zero",
-        "AppellFF.gauss_reflection"
-      ],
-      "note": "Run 3 audited 18 declarations; the binomial normalization was corrected in Run 4 and must be re-audited. Latest campaign checkpoint is displayed separately.",
-      "campaignCheckpoint": "projects/appell-finite-fields/.amrfvs/campaign-state.json"
+      "note": "Run 6 accepted 39 declarations and demonstrated automatic repair. v0.5 has a six-target continuation plan; latest persisted audit and manuscript evidence below.",
+      "campaignCheckpoint": "projects/appell-finite-fields/.amrfvs/campaign-state.json",
+      "workflowFile": "continuous-research.yml",
+      "workflowBranch": "main",
+      "researchCheckpoint": "projects/appell-finite-fields/.amrfvs/research-state.json",
+      "fidelityCheckpoint": "projects/appell-finite-fields/.amrfvs/fidelity-state.json",
+      "providerCheckpoint": "projects/appell-finite-fields/.amrfvs/provider-state.json",
+      "plan": "projects/appell-finite-fields/research-plan.json"
     }
   ],
   "policy": {
