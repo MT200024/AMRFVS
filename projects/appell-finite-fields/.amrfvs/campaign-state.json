@@ -1,10 +1,70 @@
 {
+  "authorized_additional_spend_usd": 0,
+  "automatic_repairs_accepted": 1,
+  "autonomous_engine": "0.4-local-pilot",
+  "combined_audit": "passed",
+  "handoff": {
+    "automatic_dispatch": false,
+    "reason": "No eligible untried strategy in this bounded manifest; no default-branch dispatch entry point authorized",
+    "status": "needs_new_reviewed_obligations"
+  },
+  "manuscript_certified_count": 0,
+  "provider_calls": 0,
+  "queued_declarations": 39,
+  "regression_fixtures_passed": 1,
+  "run_id": "47169451158",
   "schema": 1,
-  "source_revision": "a93dd5a9141b2ff45aa2bc9a7ee04aba0a001713",
-  "run_id": "47075588980",
+  "source_revision": "86ac89e53283a7b08d587c9786e82cf8aebc77ad",
+  "strictly_audited_declarations": 39,
+  "task_counts": {
+    "strict_pass": 11
+  },
   "tasks": {
+    "binom-comparison": {
+      "names": [
+        "AppellFF.binom_diag_eq_lower"
+      ],
+      "status": "strict_pass"
+    },
+    "binom-diagonal": {
+      "names": [
+        "AppellFF.binom_nontrivial_diagonal"
+      ],
+      "status": "strict_pass"
+    },
+    "binom-lower": {
+      "names": [
+        "AppellFF.binom_trivial_lower"
+      ],
+      "status": "strict_pass"
+    },
+    "binom-one-one": {
+      "names": [
+        "AppellFF.binom_trivial_trivial"
+      ],
+      "status": "strict_pass"
+    },
+    "boundary-values": {
+      "names": [
+        "AppellFF.appell1_zero_right",
+        "AppellFF.appell2_zero_left",
+        "AppellFF.appell2_zero_right",
+        "AppellFF.appell3_zero_left",
+        "AppellFF.appell3_zero_right",
+        "AppellFF.appell4_zero_left",
+        "AppellFF.appell4_zero_right"
+      ],
+      "status": "strict_pass"
+    },
+    "character-sums": {
+      "names": [
+        "AppellFF.sum_nontrivial_character",
+        "AppellFF.character_neg_one_sq",
+        "AppellFF.q_ne_zero"
+      ],
+      "status": "strict_pass"
+    },
     "foundation": {
-      "status": "strict_pass",
       "names": [
         "AppellFF.q",
         "AppellFF.g",
@@ -24,51 +84,35 @@
         "AppellFF.appell1_zero_left",
         "AppellFF.mcCarthy2_zero",
         "AppellFF.gauss_reflection"
-      ]
+      ],
+      "status": "strict_pass"
+    },
+    "gauss-jacobi-product": {
+      "names": [
+        "AppellFF.gauss_jacobi_product"
+      ],
+      "status": "strict_pass"
+    },
+    "gauss-ratio": {
+      "names": [
+        "AppellFF.gauss_ratio_self"
+      ],
+      "status": "strict_pass"
     },
     "jacobi-basics": {
-      "status": "strict_pass",
       "names": [
         "AppellFF.jacobi_one_one",
         "AppellFF.jacobi_one_nontrivial",
         "AppellFF.jacobi_inverse",
         "AppellFF.jacobi_nontrivial_product"
-      ]
-    },
-    "character-sums": {
-      "status": "strict_pass",
-      "names": [
-        "AppellFF.sum_nontrivial_character",
-        "AppellFF.character_neg_one_sq",
-        "AppellFF.q_ne_zero"
-      ]
-    },
-    "boundary-values": {
-      "status": "strict_pass",
-      "names": [
-        "AppellFF.appell1_zero_right",
-        "AppellFF.appell2_zero_left",
-        "AppellFF.appell2_zero_right",
-        "AppellFF.appell3_zero_left",
-        "AppellFF.appell3_zero_right",
-        "AppellFF.appell4_zero_left",
-        "AppellFF.appell4_zero_right"
-      ]
+      ],
+      "status": "strict_pass"
     },
     "jacobi-complete": {
-      "status": "strict_pass",
       "names": [
         "AppellFF.jacobi_gauss_complete"
-      ]
+      ],
+      "status": "strict_pass"
     }
-  },
-  "combined_audit": "passed",
-  "manuscript_certified_count": 0,
-  "provider_calls": 0,
-  "authorized_additional_spend_usd": 0,
-  "strictly_audited_declarations": 33,
-  "queued_declarations": 33,
-  "task_counts": {
-    "strict_pass": 5
   }
 }
