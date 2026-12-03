@@ -1,10 +1,20 @@
 {
-  "campaigns_completed": 3,
+  "campaigns_completed": 4,
   "handoff": {
-    "automatic_dispatch": false,
-    "next_tasks": [],
-    "remaining_unattempted": [],
-    "status": "needs_new_reviewed_obligations"
+    "automatic_dispatch": true,
+    "next_tasks": [
+      "trace-reflection",
+      "trace-jacobi",
+      "normalized-shifted-coeff"
+    ],
+    "remaining_unattempted": [
+      "trace-reflection",
+      "trace-jacobi",
+      "normalized-shifted-coeff",
+      "normalized-product",
+      "general-greene-mccarthy"
+    ],
+    "status": "ready"
   },
   "history": [
     {
@@ -33,19 +43,45 @@
       ],
       "source_revision": "2edf3b78e12f9152b247edec0ec4e3776b32bd1c",
       "strict_pass": 2
+    },
+    {
+      "run_id": "47205633953",
+      "selected": [
+        "trace-char-nontrivial",
+        "binom-ne-zero"
+      ],
+      "source_revision": "01301e6035f91e9c7e00ddc4869bedcb20132de4",
+      "strict_pass": 2
     }
   ],
   "manuscript_certified_count": 0,
-  "plan_sha256": "849c65f709071fcec90d56d3174a3fd430d5521f3b17d909c8ca5267a7907064",
+  "plan_sha256": "ce48282ed0878f539b4bf1057932f6da789c428e0fee7b97ee57200dabb8964b",
+  "previous_plan_sha256": "849c65f709071fcec90d56d3174a3fd430d5521f3b17d909c8ca5267a7907064",
   "project": "appell-finite-fields",
-  "run_id": "47200519122",
+  "run_id": "47205633953",
   "schema": 1,
-  "source_revision": "2edf3b78e12f9152b247edec0ec4e3776b32bd1c",
-  "strictly_audited_declarations": 45,
+  "source_revision": "01301e6035f91e9c7e00ddc4869bedcb20132de4",
+  "strictly_audited_declarations": 47,
   "task_counts": {
-    "strict_pass": 6
+    "strict_pass": 8
   },
   "tasks": {
+    "binom-ne-zero": {
+      "accepted_source_sha256": "3c2cf5fdd07343547607b7715bf6827e7b20b5a7a0e612e5d57f551f0f5818fe",
+      "attempts": [
+        {
+          "body_sha256": "08c0b499a2aaf9dc09f65fbfce77e592c127519655df1de78cda0a497c387520",
+          "diagnostic_kind": null,
+          "status": "strict_pass",
+          "strategy": "reviewed-strategy-1"
+        }
+      ],
+      "declaration": "AppellFF.binom_nonzero_of_ne",
+      "fixture": false,
+      "module": "AppellFF.AutoBinomNonzero",
+      "statement_sha256": "9b6c56cbd6bb21a288d111c089104e2b1bd7e991222193eff37cae701aecea01",
+      "status": "strict_pass"
+    },
     "character-eval-nonzero": {
       "accepted_source_sha256": "177aab483c934bcafdb99e53f86f6afffd26e3e3cc9a0879fd0f32a2f04a45f4",
       "attempts": [
@@ -152,6 +188,22 @@
       "fixture": false,
       "module": "AppellFF.AutoGreeneTop",
       "statement_sha256": "2bd6a251ebfa814c322d1e1c987ebf3bd5506c7bb7f06fe9ad68cb8de61864be",
+      "status": "strict_pass"
+    },
+    "trace-char-nontrivial": {
+      "accepted_source_sha256": "38302998426030f5a1a915595dcfc72608f975288f77279cb0e1173aa10597d4",
+      "attempts": [
+        {
+          "body_sha256": "2949edcf8ca8f96dcbd5bc5442852995f4bb332a33d34e7eb74465a85cfb73c1",
+          "diagnostic_kind": null,
+          "status": "strict_pass",
+          "strategy": "reviewed-strategy-1"
+        }
+      ],
+      "declaration": "AppellFF.trace_char_nontrivial",
+      "fixture": false,
+      "module": "AppellFF.AutoTraceNontrivial",
+      "statement_sha256": "c023c03bfadf7ad2dfb551d9eb0f20fcb8c7ee93a07e7dcc4fc85baa7c572810",
       "status": "strict_pass"
     }
   }

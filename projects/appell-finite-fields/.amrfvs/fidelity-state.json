@@ -61,37 +61,39 @@
     {
       "id": "M06",
       "label": "Lemma 2.1",
-      "status": "proof_evidence_present_source_unavailable",
+      "status": "unresolved",
       "proof_declarations": [
-        "AppellFF.gauss_reflection"
+        "AppellFF.manuscript_lemma_2_1"
       ],
-      "audit_coverage": true,
+      "audit_coverage": false,
       "missing": [
-        "Exact source and additive-character specialization"
+        "Kernel verification of canonical trace-character and integer-power specialization; final review of prime-field trace interpretation."
       ],
       "certified": false
     },
     {
       "id": "M07",
       "label": "Lemma 2.2",
-      "status": "proof_evidence_present_source_unavailable",
+      "status": "unresolved",
       "proof_declarations": [
-        "AppellFF.jacobi_gauss_complete"
+        "AppellFF.manuscript_lemma_2_2"
       ],
-      "audit_coverage": true,
+      "audit_coverage": false,
       "missing": [
-        "Exact source, signs, delta term and additive-character specialization"
+        "Kernel verification of canonical trace-character specialization; final review of prime-field trace interpretation."
       ],
       "certified": false
     },
     {
       "id": "M08",
       "label": "Proposition 2.3",
-      "status": "source_review_pending",
-      "proof_declarations": [],
+      "status": "unresolved",
+      "proof_declarations": [
+        "AppellFF.greene_mccarthy_general"
+      ],
       "audit_coverage": false,
       "missing": [
-        "Greene definition, character enumeration, full cases and exact manuscript formula"
+        "General n comparison candidate; verify enumeration and exact definitions including sign \u03c7(-1)^(n+1)."
       ],
       "certified": false
     },

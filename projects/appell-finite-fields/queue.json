@@ -183,6 +183,25 @@
       "names": [
         "AppellFF.shifted_binom_top_rescale"
       ]
+    },
+    {
+      "depends": [],
+      "id": "trace-char-nontrivial",
+      "module": "AppellFF.AutoTraceNontrivial",
+      "names": [
+        "AppellFF.trace_char_nontrivial"
+      ]
+    },
+    {
+      "depends": [
+        "greene-coefficient-gauss",
+        "character-eval-nonzero"
+      ],
+      "id": "binom-ne-zero",
+      "module": "AppellFF.AutoBinomNonzero",
+      "names": [
+        "AppellFF.binom_nonzero_of_ne"
+      ]
     }
   ]
 }
