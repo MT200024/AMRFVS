@@ -1,0 +1,5 @@
+# AMRFVS v0.5 bounded successive campaigns
+
+The central planner chooses eligible tasks from a reviewed immutable plan, composes a new campaign manifest, verifies it with the v0.4 engine, records provenance and promotes only strictly audited declarations. Dependencies unlock the next run. A maximum of four campaigns prevents endless retries. The initial Appell test uses distinct new supporting statements, not repeated runs of the same queue.
+
+The optional Gemini/OpenRouter adapter sends a public synthetic exercise only, with no unpublished input or arbitrary model-generated Lean. OpenRouter requires an exact named free variant with zero pricing and no fallback. Gemini requires operator confirmation of a billing-disabled project. The current adapter is a strategy-selection smoke integration, not an unrestricted mathematical model. No charges are authorized. Provider receipts, when available, are not independently verified billing statements. Missing configuration fails closed. Manuscript correspondence remains a separate review gate. This release does not synthesize arbitrary new mathematical statements or independently certify their semantic fidelity.
