@@ -10,18 +10,18 @@ theorem gauss_reflection (θ : AddChar F ℂ) (hθ : θ.IsPrimitive)
   classical
   by_cases h : χ = 1
   · subst χ
-    simp [trivial_gauss θ hθ', charDelta, q]
-    <;> ring
+    have hone : (1 : Character F) (-1) = 1 :=
+      MulChar.one_apply (isUnit_iff_ne_zero.mpr (neg_ne_zero.mpr one_ne_zero))
+    simp [trivial_gauss θ hθ', charDelta, q, hone] <;> ring
   · have hi : χ⁻¹ ≠ 1 := by simpa using h
-    have hh := gaussSum_mul_gaussSum_eq_card (χ := χ⁻¹) hi hθ
-    rw [inv_inv, gaussSum_inv_right] at hh
-    have hs : χ (-1) * χ (-1) = 1 := by
-      rw [← map_mul]
-      simp
-    have hh' : g θ χ⁻¹ * (χ (-1) * g θ χ) = q F := hh
+    have hh : g θ χ⁻¹ * g θ⁻¹ χ = q F := by
+      simpa only [g, q, inv_inv] using
+        (gaussSum_mul_gaussSum_eq_card (χ := χ⁻¹) hi hθ)
+    have hshift : χ (-1) * g θ⁻¹ χ = g θ χ :=
+      mul_gaussSum_inv_eq_gaussSum χ θ
     simp only [charDelta, if_neg h, mul_zero, sub_zero]
     calc
-      g θ χ * g θ χ⁻¹ = (g θ χ * g θ χ⁻¹) * 1 := by ring
-      _ = χ (-1) * (g θ χ⁻¹ * (χ (-1) * g θ χ)) := by rw [← hs]; ring
-      _ = q F * χ (-1) := by rw [hh']; ring
+      g θ χ * g θ χ⁻¹ = (χ (-1) * g θ⁻¹ χ) * g θ χ⁻¹ := by rw [hshift]
+      _ = χ (-1) * (g θ χ⁻¹ * g θ⁻¹ χ) := by ring
+      _ = q F * χ (-1) := by rw [hh]; ring
 end AppellFF
