@@ -19,10 +19,18 @@ def write(p,obj):
     t.replace(p)
 def digest(text):
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
+def expand(plan):
+    # Reviewed recipes instantiate new immutable theorem tasks only when selected.
+    # No model-supplied proposition is allowed to replace a manuscript statement.
+    out=dict(plan)
+    out["tasks"]=list(plan["tasks"])+[dict(t,statement_sha256=digest(t["statement"])) for t in plan.get("expansion_recipes",[])]
+    return out
+
 def validate_plan(plan):
+    plan=expand(plan)
     if plan.get("schema")!=1 or plan.get("additional_spend_usd")!=0:
         raise ValueError("invalid budget or schema")
-    if not 1<=plan["batch_size"]<=4 or not 1<=plan["max_campaigns"]<=4:
+    if not 1<=plan["batch_size"]<=4 or not 1<=plan["max_campaigns"]<=12:
         raise ValueError("invalid campaign bounds")
     seen=set()
     for t in plan["tasks"]:
@@ -40,14 +48,18 @@ def select(plan,state):
     tried=set(state.get("tasks",{}))
     if state.get("campaigns_completed",0)>=plan["max_campaigns"]:
         return []
-    return [t for t in plan["tasks"] if t["id"] not in tried and set(t["depends"])<=accepted][:plan["batch_size"]]
+    return [t for t in expand(plan)["tasks"] if t["id"] not in tried and set(t["depends"])<=accepted][:plan["batch_size"]]
 def initial(plan):
     return {"schema":1,"project":plan["project"],"plan_sha256":digest(json.dumps(plan,sort_keys=True)),
             "campaigns_completed":0,"tasks":{},"history":[],"handoff":{"status":"ready"}}
 def checked_state(plan,path):
     s=read(path) if Path(path).exists() else initial(plan)
     if s["plan_sha256"]!=digest(json.dumps(plan,sort_keys=True)):
-        raise ValueError("plan revision changed; explicit migration required")
+        prior=plan.get("previous_plan")
+        if not prior or s["plan_sha256"]!=digest(json.dumps(prior,sort_keys=True)) or plan["tasks"]!=prior["tasks"]:
+            raise ValueError("plan revision changed; explicit migration required")
+        s["previous_plan_sha256"]=s["plan_sha256"]
+        s["plan_sha256"]=digest(json.dumps(plan,sort_keys=True))
     if not set(s["tasks"])<=validate_plan(plan):
         raise ValueError("unknown persisted task")
     return s
@@ -94,7 +106,7 @@ def finalize(plan_path,state_path,manifest_path,auto_path,queue_path,output):
     state["history"].append({"run_id":str(audit["run_id"]),"source_revision":audit["source_revision"],
                              "selected":selected_ids,"strict_pass":sum(audit["tasks"][k]["status"]=="strict_pass" for k in selected_ids)})
     next_batch=select(plan,state)
-    remaining=[t["id"] for t in plan["tasks"] if t["id"] not in state["tasks"]]
+    remaining=[t["id"] for t in expand(plan)["tasks"] if t["id"] not in state["tasks"]]
     state["handoff"]={"status":"ready" if next_batch else ("campaign_cap" if remaining and state["campaigns_completed"]>=plan["max_campaigns"] else "needs_new_reviewed_obligations" if not remaining else "blocked_dependencies"),
                       "next_tasks":[t["id"] for t in next_batch],
                       "automatic_dispatch":bool(next_batch),
