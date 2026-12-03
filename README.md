@@ -13,3 +13,5 @@ Links: [Paper I](https://github.com/MT200024/hilbert-modularity-paper-i-/actions
 
 ## Activation
 Settings → Pages → Build and deployment → Source: Deploy from a branch → gh-pages → /(root) → Save. No main branch changes. The browser uses public unauthenticated APIs; limits and failures are indicated per project. No manuscript text, private file references, credentials, or usage estimates are exposed. Current provider usage is unavailable, not assumed zero. The registry can be extended with a new public project by updating projects.json on this branch.
+
+Recent public branch commits and matching AI reasoning workflow results are shown when available. The site caches artifact listings and commit history to limit API requests. Actual token usage and billing are not exposed by the connected public data; the authorized budget remains zero. No evidence of automatic authorship is inferred from commit messages.
