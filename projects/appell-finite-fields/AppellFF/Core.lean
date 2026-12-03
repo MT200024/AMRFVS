@@ -74,11 +74,11 @@ def appell4 (θ : AddChar F ℂ) (A B C C' : Character F) (x y : F) : ℂ :=
 
 theorem appell1_zero_left (θ : AddChar F ℂ) (A B B' C : Character F) (y : F) :
     appell1 θ A B B' C 0 y = 0 := by
-  simp [appell1]
+  simp [appell1, MulChar.map_zero]
 
 theorem mcCarthy2_zero (θ : AddChar F ℂ) (A B C : Character F) :
     mcCarthy2 θ A B C 0 = 0 := by
-  simp [mcCarthy2]
+  simp [mcCarthy2, MulChar.map_zero]
 
 end Fourier
 end AppellFF
