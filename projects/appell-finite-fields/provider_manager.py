@@ -30,9 +30,12 @@ def label(text):
 def openrouter():
     key=os.getenv("OPENROUTER_API_KEY","")
     model=os.getenv("AMRFVS_OPENROUTER_FREE_MODEL","")
-    if not key or not model:return {"status":"skipped_missing_configuration","calls":0}
+    if not key:return {"status":"skipped_missing_key","calls":0}
     # A named free variant plus zero price guard; no paid model or BYOK fallback.
     catalog=request("https://openrouter.ai/api/v1/models")
+    if not model:
+        eligible=sorted(x["id"] for x in catalog.get("data",[]) if free_model(x.get("id",""),catalog))
+        model=next((m for m in eligible if "reason" in m.lower()),eligible[0] if eligible else "")
     if not free_model(model,catalog):return {"status":"skipped_price_or_model_not_verified","calls":0}
     data=request("https://openrouter.ai/api/v1/chat/completions",key,{
         "model":model,"messages":[{"role":"user","content":PUBLIC_PROMPT}],

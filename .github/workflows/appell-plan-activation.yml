@@ -1,0 +1,43 @@
+name: AMRFVS research plan activation
+on:
+  push:
+    branches: [amrfvs/appell-finite-fields]
+    paths: ['projects/appell-finite-fields/research-plan.json']
+permissions:
+  contents: read
+jobs:
+  activate:
+    if: github.repository == 'MT200024/AMRFVS'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Dispatch newly expanded plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_REVISION: ${{ github.sha }}
+        run: gh workflow run continuous-research.yml --repo MT200024/AMRFVS --ref main -f project=appell -f expected_revision="$EXPECTED_REVISION"
+  providers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test only eligible free providers on a synthetic public prompt
+        working-directory: projects/appell-finite-fields
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          AMRFVS_OPENROUTER_FREE_MODEL: ${{ vars.AMRFVS_OPENROUTER_FREE_MODEL }}
+          AMRFVS_GEMINI_FREE_MODEL: ${{ vars.AMRFVS_GEMINI_FREE_MODEL }}
+          AMRFVS_GEMINI_FREE_ONLY: ${{ vars.AMRFVS_GEMINI_FREE_ONLY }}
+        run: |
+          python3 provider_manager.py "$RUNNER_TEMP/provider-state.json"
+          cat "$RUNNER_TEMP/provider-state.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: free-provider-receipt
+          path: ${{ runner.temp }}/provider-state.json

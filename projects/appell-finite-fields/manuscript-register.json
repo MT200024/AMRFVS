@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source": "Original LaTeX not retrievable in current execution; exact source hashes not supplied.",
+  "source": "Authoritative uploaded appell-series-FFA.tex inspected locally; only source hashes and review metadata recorded; original bytes not uploaded.",
   "statements": [
     {
       "id": "M01",
@@ -46,29 +46,58 @@
       "id": "M06",
       "label": "Lemma 2.1",
       "declarations": [
-        "AppellFF.gauss_reflection"
+        "AppellFF.manuscript_lemma_2_1"
       ],
       "missing": [
-        "Exact source and additive-character specialization"
-      ]
+        "Kernel verification of canonical trace-character and integer-power specialization; final review of prime-field trace interpretation."
+      ],
+      "source_sha256": "e1e71fd861c62968f4e42ea9ec0f03c11bc3a1465a847eb50a7b92d4c72db75e",
+      "source_lines": [
+        336,
+        339
+      ],
+      "review": {
+        "status": "source_inspected",
+        "normalizations": "q = field cardinality; character inverse = negative integer power; charDelta = delta; additive character = root of unity composed with prime-field trace."
+      }
     },
     {
       "id": "M07",
       "label": "Lemma 2.2",
       "declarations": [
-        "AppellFF.jacobi_gauss_complete"
+        "AppellFF.manuscript_lemma_2_2"
       ],
       "missing": [
-        "Exact source, signs, delta term and additive-character specialization"
-      ]
+        "Kernel verification of canonical trace-character specialization; final review of prime-field trace interpretation."
+      ],
+      "source_sha256": "2f4a729ab6e4b720250ccdb0f59577ebd55a94abf68fac55b342087fcec98b23",
+      "source_lines": [
+        340,
+        344
+      ],
+      "review": {
+        "status": "source_inspected",
+        "normalizations": "Jacobi sum, Gauss sum, q and delta definitions match; correction term is (q-1) B(-1) delta(AB)."
+      }
     },
     {
       "id": "M08",
       "label": "Proposition 2.3",
-      "declarations": [],
+      "declarations": [
+        "AppellFF.greene_mccarthy_general"
+      ],
       "missing": [
-        "Greene definition, character enumeration, full cases and exact manuscript formula"
-      ]
+        "General n comparison candidate; verify enumeration and exact definitions including sign χ(-1)^(n+1)."
+      ],
+      "source_sha256": "983078d361c566a3e6927c5ca74cd0d1ce5f59e85e1241ad6081ceaa6723ffe7",
+      "source_lines": [
+        368,
+        380
+      ],
+      "review": {
+        "status": "source_inspected",
+        "normalizations": "A0 nontrivial, Ai != Bi, all x, general positive n; not just rank two."
+      }
     },
     {
       "id": "M09",
@@ -78,5 +107,6 @@
         "Three exact transformation statements and proof dependencies"
       ]
     }
-  ]
+  ],
+  "manuscript_sha256": "ff33e62b6f1342cfb1490713376cf554dd12c7a4e01709d2ec9c41dba51659f6"
 }

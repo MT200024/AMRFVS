@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "project": "appell-finite-fields",
-  "batch_size": 2,
-  "max_campaigns": 4,
+  "batch_size": 3,
+  "max_campaigns": 10,
   "additional_spend_usd": 0,
   "tasks": [
     {
@@ -133,6 +133,306 @@
       ],
       "strategies": [
         "  rw [shifted_binom_top θ hθ A χ hA]\n  have hq : q F ≠ 0 := q_ne_zero\n  field_simp [hq] <;> ring"
+      ],
+      "manuscript_ids": [
+        "M08"
+      ]
+    }
+  ],
+  "previous_plan": {
+    "schema": 1,
+    "project": "appell-finite-fields",
+    "batch_size": 2,
+    "max_campaigns": 4,
+    "additional_spend_usd": 0,
+    "tasks": [
+      {
+        "id": "greene-coefficient-gauss",
+        "module": "AppellFF.AutoGreeneCoeff",
+        "declaration": "AppellFF.binom_gauss_nontrivial",
+        "statement": "theorem AppellFF.binom_gauss_nontrivial {F : Type*} [Field F] [Fintype F] (θ : AddChar F ℂ) (hθ : θ.IsPrimitive) (A B : Character F) (h : A * B⁻¹ ≠ 1) : binom A B = B (-1) / q F * (g θ A * g θ B⁻¹ / g θ (A * B⁻¹)) := by",
+        "statement_sha256": "06179aac508e41f97916fb1dfa8abc7bbfd5ec5b24f60e6193b0298d9177f0e7",
+        "imports": [
+          "AppellFF.JacobiComplete",
+          "AppellFF.CharacterSums"
+        ],
+        "opens": [
+          "AppellFF"
+        ],
+        "depends": [],
+        "strategies": [
+          "  exact?",
+          "  unfold binom\n  rw [jacobi_nontrivial_product θ hθ A B⁻¹ h]"
+        ],
+        "manuscript_ids": [
+          "M08"
+        ]
+      },
+      {
+        "id": "character-eval-nonzero",
+        "module": "AppellFF.AutoCharNonzero",
+        "declaration": "AppellFF.character_minus_one_nonzero",
+        "statement": "theorem AppellFF.character_minus_one_nonzero {F : Type*} [Field F] [Fintype F] (A : Character F) : A (-1) ≠ 0 := by",
+        "statement_sha256": "eb8d63aeb92673e582d42200c2931a91ae261bd0340c8e958f7adf20a83fe3f3",
+        "imports": [
+          "AppellFF.CharacterSums"
+        ],
+        "opens": [
+          "AppellFF"
+        ],
+        "depends": [],
+        "strategies": [
+          "  intro h\n  have hs := character_neg_one_sq A\n  rw [h, zero_mul] at hs\n  exact zero_ne_one hs"
+        ],
+        "manuscript_ids": [
+          "M08"
+        ]
+      },
+      {
+        "id": "shifted-greene-top",
+        "module": "AppellFF.AutoGreeneTop",
+        "declaration": "AppellFF.shifted_binom_top",
+        "statement": "theorem AppellFF.shifted_binom_top {F : Type*} [Field F] [Fintype F] (θ : AddChar F ℂ) (hθ : θ.IsPrimitive) (A χ : Character F) (hA : A ≠ 1) : binom (A * χ) χ = χ (-1) / q F * (g θ (A * χ) * g θ χ⁻¹ / g θ A) := by",
+        "statement_sha256": "2bd6a251ebfa814c322d1e1c987ebf3bd5506c7bb7f06fe9ad68cb8de61864be",
+        "imports": [
+          "AppellFF.AutoGreeneCoeff"
+        ],
+        "opens": [
+          "AppellFF"
+        ],
+        "depends": [
+          "greene-coefficient-gauss"
+        ],
+        "strategies": [
+          "  have he : (A * χ) * χ⁻¹ = A := by group\n  have hn : (A * χ) * χ⁻¹ ≠ 1 := by simpa only [he] using hA\n  rw [binom_gauss_nontrivial θ hθ (A * χ) χ hn, he]"
+        ],
+        "manuscript_ids": [
+          "M08"
+        ]
+      },
+      {
+        "id": "shifted-greene-lower",
+        "module": "AppellFF.AutoGreeneLower",
+        "declaration": "AppellFF.shifted_binom_pair",
+        "statement": "theorem AppellFF.shifted_binom_pair {F : Type*} [Field F] [Fintype F] (θ : AddChar F ℂ) (hθ : θ.IsPrimitive) (B C χ : Character F) (h : B * C⁻¹ ≠ 1) : binom (B * χ) (C * χ) = (C * χ) (-1) / q F * (g θ (B * χ) * g θ (C * χ)⁻¹ / g θ (B * C⁻¹)) := by",
+        "statement_sha256": "bc0e8fe6cb310966561bcb7855c8736f07b66c4c79b2a91d91dc6897ac324532",
+        "imports": [
+          "AppellFF.AutoGreeneCoeff"
+        ],
+        "opens": [
+          "AppellFF"
+        ],
+        "depends": [
+          "greene-coefficient-gauss"
+        ],
+        "strategies": [
+          "  have he : (B * χ) * (C * χ)⁻¹ = B * C⁻¹ := by group\n  have hn : (B * χ) * (C * χ)⁻¹ ≠ 1 := by simpa only [he] using h\n  rw [binom_gauss_nontrivial θ hθ (B * χ) (C * χ) hn, he]"
+        ],
+        "manuscript_ids": [
+          "M08"
+        ]
+      },
+      {
+        "id": "character-sign-inverse",
+        "module": "AppellFF.AutoCharSignInverse",
+        "declaration": "AppellFF.character_minus_one_inverse",
+        "statement": "theorem AppellFF.character_minus_one_inverse {F : Type*} [Field F] [Fintype F] (A : Character F) : (A (-1))⁻¹ = A (-1) := by",
+        "statement_sha256": "2173b5c62ac9084be45f9d753d09d4fafe0607324fe2d28a65c90542447adbd4",
+        "imports": [
+          "AppellFF.AutoCharNonzero",
+          "AppellFF.CharacterSums"
+        ],
+        "opens": [
+          "AppellFF"
+        ],
+        "depends": [
+          "character-eval-nonzero"
+        ],
+        "strategies": [
+          "  have h := character_minus_one_nonzero A\n  apply (mul_right_cancel₀ h)\n  rw [inv_mul_cancel₀ h, character_neg_one_sq A]",
+          "  exact inv_eq_of_mul_eq_one_right (character_neg_one_sq A)"
+        ],
+        "manuscript_ids": [
+          "M08"
+        ]
+      },
+      {
+        "id": "greene-top-rescale",
+        "module": "AppellFF.AutoGreeneTopRescale",
+        "declaration": "AppellFF.shifted_binom_top_rescale",
+        "statement": "theorem AppellFF.shifted_binom_top_rescale {F : Type*} [Field F] [Fintype F] (θ : AddChar F ℂ) (hθ : θ.IsPrimitive) (A χ : Character F) (hA : A ≠ 1) : q F * binom (A * χ) χ = χ (-1) * (g θ (A * χ) * g θ χ⁻¹ / g θ A) := by",
+        "statement_sha256": "45be621f87145c202889a6f493b029d0f27af8cf3f0c607d2e09c947e78b2c40",
+        "imports": [
+          "AppellFF.AutoGreeneTop",
+          "AppellFF.CharacterSums"
+        ],
+        "opens": [
+          "AppellFF"
+        ],
+        "depends": [
+          "shifted-greene-top"
+        ],
+        "strategies": [
+          "  rw [shifted_binom_top θ hθ A χ hA]\n  have hq : q F ≠ 0 := q_ne_zero\n  field_simp [hq] <;> ring"
+        ],
+        "manuscript_ids": [
+          "M08"
+        ]
+      }
+    ]
+  },
+  "expansion_recipes": [
+    {
+      "id": "trace-char-nontrivial",
+      "module": "AppellFF.AutoTraceNontrivial",
+      "declaration": "AppellFF.trace_char_nontrivial",
+      "statement": "theorem AppellFF.trace_char_nontrivial {F : Type*} [Field F] [Fintype F] [Fact (ringChar F).Prime] [Algebra (ZMod (ringChar F)) F] (ζ : ℂ) (hζ : IsPrimitiveRoot ζ (ringChar F)) : ((AddChar.zmodChar (ringChar F) hζ.pow_eq_one).compAddMonoidHom (Algebra.trace (ZMod (ringChar F)) F).toAddMonoidHom) ≠ 1 := by",
+      "imports": [
+        "AppellFF"
+      ],
+      "opens": [
+        "AppellFF"
+      ],
+      "depends": [],
+      "strategies": [
+        "  classical\n  obtain ⟨a, ha⟩ := FiniteField.trace_to_zmod_nondegenerate F (one_ne_zero : (1 : F) ≠ 0)\n  rw [one_mul] at ha\n  exact AddChar.ne_one_iff.2 ⟨a, fun hf => ha <| (AddChar.IsPrimitive.zmod_char_eq_one_iff (ringChar F) (AddChar.zmodChar_primitive_of_primitive_root (ringChar F) hζ) (Algebra.trace (ZMod (ringChar F)) F a)).mp hf⟩"
+      ],
+      "manuscript_ids": [
+        "M06",
+        "M07"
+      ]
+    },
+    {
+      "id": "trace-reflection",
+      "module": "AppellFF.AutoTraceReflection",
+      "declaration": "AppellFF.manuscript_lemma_2_1",
+      "statement": "theorem AppellFF.manuscript_lemma_2_1 {F : Type*} [Field F] [Fintype F] [Fact (ringChar F).Prime] [Algebra (ZMod (ringChar F)) F] (ζ : ℂ) (hζ : IsPrimitiveRoot ζ (ringChar F)) (T : Character F) (k : ℤ) : g ((AddChar.zmodChar (ringChar F) hζ.pow_eq_one).compAddMonoidHom (Algebra.trace (ZMod (ringChar F)) F).toAddMonoidHom) (T ^ k) * g ((AddChar.zmodChar (ringChar F) hζ.pow_eq_one).compAddMonoidHom (Algebra.trace (ZMod (ringChar F)) F).toAddMonoidHom) (T ^ (-k)) = q F * (T ^ k) (-1) - (q F - 1) * charDelta (T ^ k) := by",
+      "imports": [
+        "AppellFF.AutoTraceNontrivial"
+      ],
+      "opens": [
+        "AppellFF"
+      ],
+      "depends": [
+        "trace-char-nontrivial"
+      ],
+      "strategies": [
+        "  have hn := trace_char_nontrivial (F := F) ζ hζ\n  rw [zpow_neg]\n  exact gauss_reflection _ (AddChar.IsPrimitive.of_ne_one hn) hn (T ^ k)"
+      ],
+      "manuscript_ids": [
+        "M06"
+      ]
+    },
+    {
+      "id": "trace-jacobi",
+      "module": "AppellFF.AutoTraceJacobi",
+      "declaration": "AppellFF.manuscript_lemma_2_2",
+      "statement": "theorem AppellFF.manuscript_lemma_2_2 {F : Type*} [Field F] [Fintype F] [Fact (ringChar F).Prime] [Algebra (ZMod (ringChar F)) F] (ζ : ℂ) (hζ : IsPrimitiveRoot ζ (ringChar F)) (A B : Character F) : j A B = g ((AddChar.zmodChar (ringChar F) hζ.pow_eq_one).compAddMonoidHom (Algebra.trace (ZMod (ringChar F)) F).toAddMonoidHom) A * g ((AddChar.zmodChar (ringChar F) hζ.pow_eq_one).compAddMonoidHom (Algebra.trace (ZMod (ringChar F)) F).toAddMonoidHom) B / g ((AddChar.zmodChar (ringChar F) hζ.pow_eq_one).compAddMonoidHom (Algebra.trace (ZMod (ringChar F)) F).toAddMonoidHom) (A * B) + (q F - 1) * B (-1) * charDelta (A * B) := by",
+      "imports": [
+        "AppellFF.AutoTraceNontrivial",
+        "AppellFF.JacobiComplete"
+      ],
+      "opens": [
+        "AppellFF"
+      ],
+      "depends": [
+        "trace-char-nontrivial"
+      ],
+      "strategies": [
+        "  have hn := trace_char_nontrivial (F := F) ζ hζ\n  exact jacobi_gauss_complete _ (AddChar.IsPrimitive.of_ne_one hn) hn A B"
+      ],
+      "manuscript_ids": [
+        "M07"
+      ]
+    },
+    {
+      "id": "binom-ne-zero",
+      "module": "AppellFF.AutoBinomNonzero",
+      "declaration": "AppellFF.binom_nonzero_of_ne",
+      "statement": "theorem AppellFF.binom_nonzero_of_ne {F : Type*} [Field F] [Fintype F] (θ : AddChar F ℂ) (hp : θ.IsPrimitive) (ht : θ ≠ 1) (A B : Character F) (h : A * B⁻¹ ≠ 1) : binom A B ≠ 0 := by",
+      "imports": [
+        "AppellFF.AutoGreeneCoeff",
+        "AppellFF.AutoCharNonzero",
+        "AppellFF.CharacterSums"
+      ],
+      "opens": [
+        "AppellFF"
+      ],
+      "depends": [
+        "greene-coefficient-gauss",
+        "character-eval-nonzero"
+      ],
+      "strategies": [
+        "  rw [binom_gauss_nontrivial θ hp A B h]\n  exact mul_ne_zero (div_ne_zero (character_minus_one_nonzero B) q_ne_zero) (div_ne_zero (mul_ne_zero (gauss_nonzero θ hp ht A) (gauss_nonzero θ hp ht B⁻¹)) (gauss_nonzero θ hp ht (A * B⁻¹)))"
+      ],
+      "manuscript_ids": [
+        "M08"
+      ]
+    },
+    {
+      "id": "normalized-shifted-coeff",
+      "module": "AppellFF.AutoNormalizedCoeff",
+      "declaration": "AppellFF.normalized_shifted_binom",
+      "statement": "theorem AppellFF.normalized_shifted_binom {F : Type*} [Field F] [Fintype F] (θ : AddChar F ℂ) (hp : θ.IsPrimitive) (ht : θ ≠ 1) (A B χ : Character F) (h : A ≠ B) : binom (A * χ) (B * χ) / binom A B = χ (-1) * (g θ (A * χ) / g θ A) * (g θ (B * χ)⁻¹ / g θ B⁻¹) := by",
+      "imports": [
+        "AppellFF.AutoGreeneLower",
+        "AppellFF.AutoBinomNonzero",
+        "AppellFF.AutoCharNonzero",
+        "AppellFF.CharacterSums"
+      ],
+      "opens": [
+        "AppellFF"
+      ],
+      "depends": [
+        "shifted-greene-lower",
+        "binom-ne-zero"
+      ],
+      "strategies": [
+        "  have hn : A * B⁻¹ ≠ 1 := by\n    intro he\n    apply h\n    calc\n      A = (A * B⁻¹) * B := by group\n      _ = B := by rw [he, one_mul]\n  rw [shifted_binom_pair θ hp A B χ hn, binom_gauss_nontrivial θ hp A B hn]\n  have hb : B (-1) ≠ 0 := character_minus_one_nonzero B\n  have hq : q F ≠ 0 := q_ne_zero\n  have ha := gauss_nonzero θ hp ht A\n  have hi := gauss_nonzero θ hp ht B⁻¹\n  have hg := gauss_nonzero θ hp ht (A * B⁻¹)\n  have hm : (B * χ) (-1) = B (-1) * χ (-1) := by rfl\n  rw [hm]\n  field_simp [hb,hq,ha,hi,hg] <;> ring"
+      ],
+      "manuscript_ids": [
+        "M08"
+      ]
+    },
+    {
+      "id": "normalized-product",
+      "module": "AppellFF.AutoNormalizedProduct",
+      "declaration": "AppellFF.normalized_binom_product",
+      "statement": "theorem AppellFF.normalized_binom_product {F : Type*} [Field F] [Fintype F] (θ : AddChar F ℂ) (hp : θ.IsPrimitive) (ht : θ ≠ 1) (n : ℕ) (A₀ : Character F) (A B : Fin n → Character F) (h₀ : A₀ ≠ 1) (h : ∀ i, A i ≠ B i) (χ : Character F) : (∏ i : Fin n, binom (A i * χ) (B i * χ) / binom (A i) (B i)) = χ (-1)^n * (∏ i : Fin n, g θ (A i * χ) / g θ (A i) * (g θ (B i * χ)⁻¹ / g θ (B i)⁻¹)) := by",
+      "imports": [
+        "AppellFF.AutoNormalizedCoeff"
+      ],
+      "opens": [
+        "AppellFF"
+      ],
+      "depends": [
+        "normalized-shifted-coeff"
+      ],
+      "strategies": [
+        "  classical\n  simp_rw [normalized_shifted_binom θ hp ht _ _ χ (h _)]\n  simp_rw [mul_assoc]\n  rw [Finset.prod_mul_distrib]\n  simp"
+      ],
+      "manuscript_ids": [
+        "M08"
+      ]
+    },
+    {
+      "id": "general-greene-mccarthy",
+      "module": "AppellFF.AutoGreeneMcCarthy",
+      "declaration": "AppellFF.greene_mccarthy_general",
+      "statement": "theorem AppellFF.greene_mccarthy_general {F : Type*} [Field F] [Fintype F] [Fintype (Character F)] (θ : AddChar F ℂ) (hp : θ.IsPrimitive) (ht : θ ≠ 1) (n : ℕ) (A₀ : Character F) (A B : Fin n → Character F) (h₀ : A₀ ≠ 1) (h : ∀ i, A i ≠ B i) (x : F) : (∏ i : Fin n, (binom (A i) (B i))⁻¹) * (q F / (q F - 1) * ∑ χ : Character F, binom (A₀ * χ) χ * (∏ i : Fin n, binom (A i * χ) (B i * χ)) * χ x) = (1 / (q F - 1)) * ∑ χ : Character F, (g θ (A₀ * χ) / g θ A₀) * (∏ i : Fin n, g θ (A i * χ) / g θ (A i) * (g θ (B i * χ)⁻¹ / g θ (B i)⁻¹)) * g θ χ⁻¹ * χ (-1)^(n+1) * χ x := by",
+      "imports": [
+        "AppellFF.AutoNormalizedProduct",
+        "AppellFF.AutoGreeneTopRescale"
+      ],
+      "opens": [
+        "AppellFF"
+      ],
+      "depends": [
+        "normalized-product",
+        "greene-top-rescale"
+      ],
+      "strategies": [
+        "  classical\n  rw [← mul_assoc, Finset.mul_sum, Finset.mul_sum]\n  apply Finset.sum_congr rfl\n  intro χ _\n  have hp' : (∏ i : Fin n, (binom (A i) (B i))⁻¹) * (∏ i : Fin n, binom (A i * χ) (B i * χ)) = (∏ i : Fin n, binom (A i * χ) (B i * χ) / binom (A i) (B i)) := by\n    rw [← Finset.prod_mul_distrib]\n    apply Finset.prod_congr rfl\n    intro i hi\n    ring\n  have hh := normalized_binom_product θ hp ht n A₀ A B h₀ h χ\n  rw [← hh]\n  have htop := shifted_binom_top_rescale θ hp A₀ χ h₀\n  calc\n    _ = (1 / (q F - 1)) * (q F * binom (A₀ * χ) χ) * ((∏ i : Fin n, (binom (A i) (B i))⁻¹) * (∏ i : Fin n, binom (A i * χ) (B i * χ))) * χ x := by ring\n    _ = _ := by rw [htop, hp']; ring"
       ],
       "manuscript_ids": [
         "M08"
