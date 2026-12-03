@@ -1,0 +1,143 @@
+{
+  "schema": 1,
+  "engine_revision": "1154520779b2d38f5cadcca3695246a93d8f006d",
+  "external_provider_calls": false,
+  "additional_spend_usd": 0,
+  "max_attempts": 4,
+  "tasks": [
+    {
+      "id": "cast-regression",
+      "module": "AppellFF.AutoCastRegression",
+      "declaration": "AppellFF.auto_cast_regression",
+      "statement": "theorem AppellFF.auto_cast_regression {F : Type*} [Field F] [Fintype F] : q F ≠ 0 := by",
+      "statement_sha256": "f70f7b6abb6fcfb3b6b8e9a967484cf818bd16914abbeadd9eaf09df13eb7ba7",
+      "imports": [
+        "AppellFF"
+      ],
+      "opens": [
+        "AppellFF"
+      ],
+      "depends": [],
+      "strategies": [
+        "  exact_mod_cast (Fintype.card_ne_zero : Fintype.card F ≠ 0)"
+      ],
+      "fixture": true,
+      "unfold": [
+        "q"
+      ]
+    },
+    {
+      "id": "binom-one-one",
+      "module": "AppellFF.AutoBinomOne",
+      "declaration": "AppellFF.binom_trivial_trivial",
+      "statement": "theorem AppellFF.binom_trivial_trivial {F : Type*} [Field F] [Fintype F] : binom (1 : Character F) 1 = (q F - 2) / q F := by",
+      "statement_sha256": "72331125e3db9c6171b0c32c7a2fe2a187504f0e2e2ba9d11cc01346da690251",
+      "imports": [
+        "AppellFF.JacobiComplete",
+        "AppellFF.CharacterSums"
+      ],
+      "opens": [
+        "AppellFF"
+      ],
+      "depends": [],
+      "strategies": [
+        "  exact?",
+        "  have hone : (1 : Character F) (-1) = 1 :=\n    MulChar.one_apply (isUnit_iff_ne_zero.mpr (neg_ne_zero.mpr one_ne_zero))\n  unfold binom\n  rw [inv_one, hone, jacobi_one_one] <;> ring"
+      ]
+    },
+    {
+      "id": "binom-lower",
+      "module": "AppellFF.AutoBinomLower",
+      "declaration": "AppellFF.binom_trivial_lower",
+      "statement": "theorem AppellFF.binom_trivial_lower {F : Type*} [Field F] [Fintype F] (A : Character F) (hA : A ≠ 1) : binom A 1 = -(q F)⁻¹ := by",
+      "statement_sha256": "5fd5719ce2ed966f2eaed5b956c73fe1a4e701519fa15b79a6af7ae32f5892cf",
+      "imports": [
+        "AppellFF.JacobiComplete",
+        "AppellFF.CharacterSums"
+      ],
+      "opens": [
+        "AppellFF"
+      ],
+      "depends": [],
+      "strategies": [
+        "  have hone : (1 : Character F) (-1) = 1 :=\n    MulChar.one_apply (isUnit_iff_ne_zero.mpr (neg_ne_zero.mpr one_ne_zero))\n  unfold binom\n  rw [inv_one, hone, jacobi_comm A 1, jacobi_one_nontrivial A hA] <;> ring"
+      ]
+    },
+    {
+      "id": "binom-diagonal",
+      "module": "AppellFF.AutoBinomDiagonal",
+      "declaration": "AppellFF.binom_nontrivial_diagonal",
+      "statement": "theorem AppellFF.binom_nontrivial_diagonal {F : Type*} [Field F] [Fintype F] (A : Character F) (hA : A ≠ 1) : binom A A = -(q F)⁻¹ := by",
+      "statement_sha256": "b69e19b5446e18b8af5d8a19492283de89d7fdd853a7b0ab5d881db271b0bd10",
+      "imports": [
+        "AppellFF.JacobiComplete",
+        "AppellFF.CharacterSums"
+      ],
+      "opens": [
+        "AppellFF"
+      ],
+      "depends": [],
+      "strategies": [
+        "  unfold binom\n  rw [jacobi_inverse A hA]\n  calc\n    A (-1) / q F * (-A (-1)) = -(q F)⁻¹ * (A (-1) * A (-1)) := by ring\n    _ = -(q F)⁻¹ := by rw [character_neg_one_sq, mul_one]"
+      ]
+    },
+    {
+      "id": "gauss-jacobi-product",
+      "module": "AppellFF.AutoGaussJacobi",
+      "declaration": "AppellFF.gauss_jacobi_product",
+      "statement": "theorem AppellFF.gauss_jacobi_product {F : Type*} [Field F] [Fintype F] (θ : AddChar F ℂ) (A B : Character F) (h : A * B ≠ 1) : g θ (A * B) * j A B = g θ A * g θ B := by",
+      "statement_sha256": "4d9560117a869edd6d70950eb56a31becb01825804860c743aeef748b5f449a1",
+      "imports": [
+        "AppellFF.JacobiComplete",
+        "AppellFF.CharacterSums"
+      ],
+      "opens": [
+        "AppellFF"
+      ],
+      "depends": [],
+      "strategies": [
+        "  exact?",
+        "  exact jacobiSum_mul_nontrivial h θ"
+      ]
+    },
+    {
+      "id": "gauss-ratio",
+      "module": "AppellFF.AutoGaussRatio",
+      "declaration": "AppellFF.gauss_ratio_self",
+      "statement": "theorem AppellFF.gauss_ratio_self {F : Type*} [Field F] [Fintype F] (θ : AddChar F ℂ) (hθ : θ.IsPrimitive) (hθ' : θ ≠ 1) (A : Character F) : g θ A / g θ A = 1 := by",
+      "statement_sha256": "97f3747b7e641790ec43760935f1dc1aa82bcccab9f1126ea71c2ad614957ad2",
+      "imports": [
+        "AppellFF.JacobiComplete",
+        "AppellFF.CharacterSums"
+      ],
+      "opens": [
+        "AppellFF"
+      ],
+      "depends": [],
+      "strategies": [
+        "  exact div_self (gauss_nonzero θ hθ hθ' A)"
+      ]
+    },
+    {
+      "id": "binom-comparison",
+      "module": "AppellFF.AutoBinomComparison",
+      "declaration": "AppellFF.binom_diag_eq_lower",
+      "statement": "theorem AppellFF.binom_diag_eq_lower {F : Type*} [Field F] [Fintype F] (A : Character F) (hA : A ≠ 1) : binom A A = binom A 1 := by",
+      "statement_sha256": "a94ea23ddbd175eb08a7f45233939c6d60a7b0695b774e71173483290c575bfa",
+      "imports": [
+        "AppellFF.AutoBinomLower",
+        "AppellFF.AutoBinomDiagonal"
+      ],
+      "opens": [
+        "AppellFF"
+      ],
+      "depends": [
+        "binom-lower",
+        "binom-diagonal"
+      ],
+      "strategies": [
+        "  rw [binom_nontrivial_diagonal A hA, binom_trivial_lower A hA]"
+      ]
+    }
+  ]
+}
