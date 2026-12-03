@@ -1,0 +1,76 @@
+{
+  "schema": 1,
+  "source_revision": "95d6b2b8d02babcacfbfe39b369208e22cdd16d6",
+  "run_id": "47073888692",
+  "tasks": {
+    "foundation": {
+      "status": "strict_pass",
+      "names": [
+        "AppellFF.q",
+        "AppellFF.g",
+        "AppellFF.j",
+        "AppellFF.binom",
+        "AppellFF.charDelta",
+        "AppellFF.fieldDelta",
+        "AppellFF.trivial_gauss",
+        "AppellFF.gauss_nonzero",
+        "AppellFF.inverse_additive_product",
+        "AppellFF.jacobi_comm",
+        "AppellFF.mcCarthy2",
+        "AppellFF.appell1",
+        "AppellFF.appell2",
+        "AppellFF.appell3",
+        "AppellFF.appell4",
+        "AppellFF.appell1_zero_left",
+        "AppellFF.mcCarthy2_zero",
+        "AppellFF.gauss_reflection"
+      ]
+    },
+    "jacobi-basics": {
+      "status": "strict_pass",
+      "names": [
+        "AppellFF.jacobi_one_one",
+        "AppellFF.jacobi_one_nontrivial",
+        "AppellFF.jacobi_inverse",
+        "AppellFF.jacobi_nontrivial_product"
+      ]
+    },
+    "character-sums": {
+      "status": "build_failed",
+      "names": [
+        "AppellFF.sum_nontrivial_character",
+        "AppellFF.character_neg_one_sq",
+        "AppellFF.q_ne_zero"
+      ],
+      "exit_code": 1
+    },
+    "boundary-values": {
+      "status": "strict_pass",
+      "names": [
+        "AppellFF.appell1_zero_right",
+        "AppellFF.appell2_zero_left",
+        "AppellFF.appell2_zero_right",
+        "AppellFF.appell3_zero_left",
+        "AppellFF.appell3_zero_right",
+        "AppellFF.appell4_zero_left",
+        "AppellFF.appell4_zero_right"
+      ]
+    },
+    "jacobi-complete": {
+      "status": "strict_pass",
+      "names": [
+        "AppellFF.jacobi_gauss_complete"
+      ]
+    }
+  },
+  "combined_audit": "passed",
+  "manuscript_certified_count": 0,
+  "provider_calls": 0,
+  "authorized_additional_spend_usd": 0,
+  "strictly_audited_declarations": 30,
+  "queued_declarations": 33,
+  "task_counts": {
+    "strict_pass": 4,
+    "build_failed": 1
+  }
+}
