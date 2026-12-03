@@ -6,36 +6,47 @@
   "handoff": {
     "automatic_dispatch": false,
     "reason": "No eligible untried strategy in this bounded manifest; no default-branch dispatch entry point authorized",
-    "status": "needs_new_reviewed_obligations"
+    "status": "strategies_exhausted_or_blocked"
   },
-  "manifest_sha256": "96a75f1707e2c28a185f78272b71a5bdbe2dcbdd7890e7012142061b48647155",
+  "manifest_sha256": "569a67ebb924d0feaf6a7d708c0f2668a47bc1f56f78523475274d140dacb149",
   "manuscript_certified_count": 0,
   "provider_calls": 0,
-  "queued_declarations": 51,
+  "queued_declarations": 52,
   "regression_fixtures_passed": 0,
-  "run_id": "47207747225",
+  "run_id": "47208941718",
   "schema": 1,
-  "source_revision": "14508f98081a46c3d246383e11bf227c1e96a529",
+  "source_revision": "28138e3baca544b78f0d0ffacc98c0a5bde12eb1",
   "strictly_audited_declarations": 51,
   "task_counts": {
-    "strict_pass": 1
+    "strategies_exhausted": 1
   },
   "tasks": {
-    "normalized-product": {
-      "accepted_source_sha256": "4f76730ebf0882c4048c01694192d4acea2ea9aedfa878416070e4e905e011f6",
+    "general-greene-mccarthy": {
       "attempts": [
         {
-          "body_sha256": "a8a283526c0680750fc18103ff8735dbe4302c2feb2765e52257912b5deb77cc",
-          "diagnostic_kind": null,
-          "status": "strict_pass",
+          "body_sha256": "a8be50b33c4de7eee9901befbefefd2646b3e533fd650dbc2f945b8263531ae2",
+          "diagnostic_kind": "unsolved_goals",
+          "status": "failed",
           "strategy": "reviewed-strategy-1"
+        },
+        {
+          "body_sha256": "16f7e325d9075428f05d3e5c8ec5d799438f044644f3ff42d3694258988c69cc",
+          "diagnostic_kind": "unsolved_goals",
+          "status": "failed",
+          "strategy": "local-exact-search"
+        },
+        {
+          "body_sha256": "db5877bb4afff584ccbee3c752c0e918c9f593830c4b3cdb315920212b5560e8",
+          "diagnostic_kind": "unsolved_goals",
+          "status": "failed",
+          "strategy": "local-simp-search"
         }
       ],
-      "declaration": "AppellFF.normalized_binom_product",
+      "declaration": "AppellFF.greene_mccarthy_general",
       "fixture": false,
-      "module": "AppellFF.AutoNormalizedProduct",
-      "statement_sha256": "d2842803f03d1d4840b3cf9d449b31db2cefa0bf1c610874b98cf533b8b8da34",
-      "status": "strict_pass"
+      "module": "AppellFF.AutoGreeneMcCarthy",
+      "statement_sha256": "23a31e789f4de00c6497ab2600705af9a0a81eddee8d0a589e224da6bf53a383",
+      "status": "strategies_exhausted"
     }
   }
 }

@@ -6,17 +6,18 @@
   "handoff": {
     "automatic_dispatch": false,
     "reason": "No eligible untried strategy in this bounded manifest; no default-branch dispatch entry point authorized",
-    "status": "needs_new_reviewed_obligations"
+    "status": "strategies_exhausted_or_blocked"
   },
   "manuscript_certified_count": 0,
   "provider_calls": 0,
-  "queued_declarations": 51,
+  "queued_declarations": 52,
   "regression_fixtures_passed": 0,
-  "run_id": "47207747225",
+  "run_id": "47208941718",
   "schema": 1,
-  "source_revision": "14508f98081a46c3d246383e11bf227c1e96a529",
+  "source_revision": "28138e3baca544b78f0d0ffacc98c0a5bde12eb1",
   "strictly_audited_declarations": 51,
   "task_counts": {
+    "strategies_exhausted": 1,
     "strict_pass": 23
   },
   "tasks": {
@@ -116,6 +117,12 @@
         "AppellFF.gauss_ratio_self"
       ],
       "status": "strict_pass"
+    },
+    "general-greene-mccarthy": {
+      "names": [
+        "AppellFF.greene_mccarthy_general"
+      ],
+      "status": "strategies_exhausted"
     },
     "greene-coefficient-gauss": {
       "names": [

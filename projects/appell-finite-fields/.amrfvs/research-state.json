@@ -1,14 +1,10 @@
 {
-  "campaigns_completed": 6,
+  "campaigns_completed": 7,
   "handoff": {
-    "automatic_dispatch": true,
-    "next_tasks": [
-      "general-greene-mccarthy"
-    ],
-    "remaining_unattempted": [
-      "general-greene-mccarthy"
-    ],
-    "status": "ready"
+    "automatic_dispatch": false,
+    "next_tasks": [],
+    "remaining_unattempted": [],
+    "status": "needs_new_reviewed_obligations"
   },
   "history": [
     {
@@ -64,17 +60,26 @@
       ],
       "source_revision": "14508f98081a46c3d246383e11bf227c1e96a529",
       "strict_pass": 1
+    },
+    {
+      "run_id": "47208941718",
+      "selected": [
+        "general-greene-mccarthy"
+      ],
+      "source_revision": "28138e3baca544b78f0d0ffacc98c0a5bde12eb1",
+      "strict_pass": 0
     }
   ],
   "manuscript_certified_count": 0,
   "plan_sha256": "ce48282ed0878f539b4bf1057932f6da789c428e0fee7b97ee57200dabb8964b",
   "previous_plan_sha256": "849c65f709071fcec90d56d3174a3fd430d5521f3b17d909c8ca5267a7907064",
   "project": "appell-finite-fields",
-  "run_id": "47207747225",
+  "run_id": "47208941718",
   "schema": 1,
-  "source_revision": "14508f98081a46c3d246383e11bf227c1e96a529",
+  "source_revision": "28138e3baca544b78f0d0ffacc98c0a5bde12eb1",
   "strictly_audited_declarations": 51,
   "task_counts": {
+    "strategies_exhausted": 1,
     "strict_pass": 12
   },
   "tasks": {
@@ -125,6 +130,33 @@
       "module": "AppellFF.AutoCharSignInverse",
       "statement_sha256": "2173b5c62ac9084be45f9d753d09d4fafe0607324fe2d28a65c90542447adbd4",
       "status": "strict_pass"
+    },
+    "general-greene-mccarthy": {
+      "attempts": [
+        {
+          "body_sha256": "a8be50b33c4de7eee9901befbefefd2646b3e533fd650dbc2f945b8263531ae2",
+          "diagnostic_kind": "unsolved_goals",
+          "status": "failed",
+          "strategy": "reviewed-strategy-1"
+        },
+        {
+          "body_sha256": "16f7e325d9075428f05d3e5c8ec5d799438f044644f3ff42d3694258988c69cc",
+          "diagnostic_kind": "unsolved_goals",
+          "status": "failed",
+          "strategy": "local-exact-search"
+        },
+        {
+          "body_sha256": "db5877bb4afff584ccbee3c752c0e918c9f593830c4b3cdb315920212b5560e8",
+          "diagnostic_kind": "unsolved_goals",
+          "status": "failed",
+          "strategy": "local-simp-search"
+        }
+      ],
+      "declaration": "AppellFF.greene_mccarthy_general",
+      "fixture": false,
+      "module": "AppellFF.AutoGreeneMcCarthy",
+      "statement_sha256": "23a31e789f4de00c6497ab2600705af9a0a81eddee8d0a589e224da6bf53a383",
+      "status": "strategies_exhausted"
     },
     "greene-coefficient-gauss": {
       "accepted_source_sha256": "958a38fda7c5bccb797edeb6a7cf51e63d4002b711dd1b7b112ec8b340fa310d",
