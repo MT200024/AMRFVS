@@ -15,6 +15,7 @@ theorem character_neg_one_sq (A : Character F) :
   simp
 
 theorem q_ne_zero : q F ≠ 0 := by
+  unfold q
   exact_mod_cast (Fintype.card_ne_zero : Fintype.card F ≠ 0)
 
 end AppellFF
