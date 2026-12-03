@@ -1,0 +1,17 @@
+{
+  "id": "appell-finite-fields",
+  "title": "Appell's Hypergeometric Series over Finite Fields",
+  "source": "published mathematical foundations only",
+  "status": "candidate development",
+  "numbered_certificates": 0,
+  "policy": {
+    "paid": false,
+    "external_ai_private_content": false,
+    "main_merge": false,
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  }
+}
