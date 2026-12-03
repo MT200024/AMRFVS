@@ -1,0 +1,161 @@
+{
+  "schema": 1,
+  "asOf": "2026-12-03T08:17:18Z",
+  "refreshSeconds": 300,
+  "projects": [
+    {
+      "id": "primes",
+      "title": "Infinitude of primes",
+      "repo": "MT200024/AMRFVS",
+      "branch": "development-v0.3",
+      "runFilter": null,
+      "metrics": [
+        {
+          "label": "Lean proof and strict audit",
+          "value": "Passed (historical)"
+        },
+        {
+          "label": "Manuscript fidelity",
+          "value": "Not certified"
+        }
+      ],
+      "tasks": [
+        "Independent manuscript correspondence and current evidence link"
+      ],
+      "evidence": "https://github.com/MT200024/AMRFVS/actions",
+      "note": "Historical baseline only; no uniquely identified workflow or source register available."
+    },
+    {
+      "id": "paper-i",
+      "title": "Hilbert Modularity I",
+      "repo": "MT200024/hilbert-modularity-paper-i-",
+      "branch": "amrfvs/deep-cusp-continuous",
+      "runFilter": "AMRFVS completion-driven Paper I controller",
+      "metrics": [
+        {
+          "label": "Previously verified admission candidates",
+          "value": "3/72",
+          "n": 3,
+          "total": 72
+        },
+        {
+          "label": "Previously integrated admission (earlier branch)",
+          "value": "1/72",
+          "n": 1,
+          "total": 72
+        },
+        {
+          "label": "Manuscript certificates",
+          "value": "0/30",
+          "n": 0,
+          "total": 30
+        }
+      ],
+      "tasks": [
+        "Integrate and audit #45 and #46",
+        "#48, #12, #26, #51–52: unresolved prerequisites",
+        "Repair blocked integration module"
+      ],
+      "evidence": "https://github.com/MT200024/hilbert-modularity-paper-i-/actions/runs/47058650584",
+      "source": "https://github.com/MT200024/hilbert-modularity-paper-i-/blob/amrfvs/deep-cusp-continuous/.amrfvs/continuous-state.json",
+      "checkpoint": ".amrfvs/continuous-state.json",
+      "note": "Previous proof results are not a fresh combined audit of this branch."
+    },
+    {
+      "id": "paper-ii",
+      "title": "Hilbert Modularity II",
+      "repo": "MT200024/Hilbert-Modularity-of-Rank-2-Finite-Field-Hypergeometric-Functions-for-Odd-Prime-Power-Denominators",
+      "branch": "batch-remaining-formalization",
+      "runFilter": "",
+      "metrics": [
+        {
+          "label": "Frozen manuscript certificates, relative to cited inputs",
+          "value": "16/43",
+          "n": 16,
+          "total": 43
+        },
+        {
+          "label": "Run 450 accepted project audit rows",
+          "value": "3976"
+        },
+        {
+          "label": "Run 450 rejected project audit rows",
+          "value": "0"
+        }
+      ],
+      "tasks": [
+        "Actual Jacobian and primitive factor (#15, #16)",
+        "DDMM / Néron toricity (#30, #33–35)",
+        "Remaining descent and modularity statements"
+      ],
+      "evidence": "https://github.com/MT200024/Hilbert-Modularity-of-Rank-2-Finite-Field-Hypergeometric-Functions-for-Odd-Prime-Power-Denominators/actions/runs/46979567734",
+      "source": "https://github.com/MT200024/Hilbert-Modularity-of-Rank-2-Finite-Field-Hypergeometric-Functions-for-Odd-Prime-Power-Denominators/blob/batch-remaining-formalization/inventory/MANUSCRIPT_CERTIFICATION_43.md",
+      "register": "inventory/MANUSCRIPT_CERTIFICATION_43.md",
+      "note": "Certificates are historical frozen-revision statements relative to explicit literature inputs, not unconditional certification of the entire article."
+    },
+    {
+      "id": "appell",
+      "title": "Appell’s Hypergeometric Series over Finite Fields",
+      "repo": "MT200024/AMRFVS",
+      "branch": "amrfvs/appell-finite-fields",
+      "runFilter": "AMRFVS Appell finite-field pilot",
+      "metrics": [
+        {
+          "label": "Strictly audited foundational declarations",
+          "value": "18/18",
+          "n": 18,
+          "total": 18
+        },
+        {
+          "label": "Manuscript certificates",
+          "value": "0/9",
+          "n": 0,
+          "total": 9
+        }
+      ],
+      "tasks": [
+        "Confirm Gauss reflection manuscript correspondence",
+        "Jacobi–Gauss identity, orthogonality, Greene–McCarthy comparison",
+        "Main Appell transformations"
+      ],
+      "evidence": "https://github.com/MT200024/AMRFVS/actions/runs/47064817891",
+      "export": "https://github.com/MT200024/AMRFVS/actions/runs/47064817891/artifacts/15699148822",
+      "source": "https://github.com/MT200024/AMRFVS/tree/amrfvs/appell-finite-fields/projects/appell-finite-fields",
+      "auditSource": "projects/appell-finite-fields/Audit.lean",
+      "auditNames": [
+        "AppellFF.q",
+        "AppellFF.g",
+        "AppellFF.j",
+        "AppellFF.binom",
+        "AppellFF.charDelta",
+        "AppellFF.fieldDelta",
+        "AppellFF.trivial_gauss",
+        "AppellFF.gauss_nonzero",
+        "AppellFF.inverse_additive_product",
+        "AppellFF.jacobi_comm",
+        "AppellFF.mcCarthy2",
+        "AppellFF.appell1",
+        "AppellFF.appell2",
+        "AppellFF.appell3",
+        "AppellFF.appell4",
+        "AppellFF.appell1_zero_left",
+        "AppellFF.mcCarthy2_zero",
+        "AppellFF.gauss_reflection"
+      ],
+      "note": "Run 3 compiled and audited 18 declarations (11 definitions, 7 theorems). Fidelity remains separate."
+    }
+  ],
+  "policy": {
+    "budgetUSD": 0,
+    "providers": [
+      "Gemini",
+      "OpenRouter"
+    ],
+    "providerUsage": "No consolidated live usage ledger exposed; actual usage and charges unknown.",
+    "allowedAxioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  }
+}
