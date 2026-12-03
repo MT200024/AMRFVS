@@ -16,6 +16,14 @@ AXIOMS = re.compile(r"^'([^'\n]+)' depends on axioms:\s*\[([^\]]*)\]\s*$", re.MU
 EMPTY = re.compile(r"^'([^'\n]+)' does not depend on any axioms\s*$", re.MULTILINE)
 
 
+# Lean's pp.universes may print the two universe-polymorphic standard
+# constants with a suffix, e.g. Classical.choice.{u}. Keep the raw evidence
+# and normalize only a complete, exact spelling of those known constants.
+def canonical_axiom(name):
+    m = re.fullmatch(r"(Classical\.choice|Quot\.sound)\.\{(?:[A-Za-z_][A-Za-z0-9_']*|[0-9]+)\}", name)
+    return m.group(1) if m else name
+
+
 def inspect(report, declarations):
     names = list(declarations)
     if not names or len(set(names)) != len(names) or any(not NAME.fullmatch(n) for n in names):
@@ -37,7 +45,7 @@ def inspect(report, declarations):
         if not valid or len(entries) != 1:
             results[name] = {"status": "unconfirmed", "reason": "Compilation invalid or missing/ambiguous axiom output."}
             continue
-        forbidden = sorted(set(entries[0]) - ALLOWED)
+        forbidden = sorted({a for a in entries[0] if canonical_axiom(a) not in ALLOWED})
         results[name] = {"status": "rejected" if forbidden else "allowed_axioms_reported",
                          "axioms": entries[0], "unapproved_axioms": forbidden}
     return {"compilation": report.get("compilation"),
