@@ -1,6 +1,6 @@
 {
   "authorized_additional_spend_usd": 0,
-  "automatic_repairs_accepted": 1,
+  "automatic_repairs_accepted": 0,
   "autonomous_engine": "0.4-local-pilot",
   "combined_audit": "passed",
   "handoff": {
@@ -10,14 +10,14 @@
   },
   "manuscript_certified_count": 0,
   "provider_calls": 0,
-  "queued_declarations": 39,
-  "regression_fixtures_passed": 1,
-  "run_id": "47169451158",
+  "queued_declarations": 41,
+  "regression_fixtures_passed": 0,
+  "run_id": "47198461257",
   "schema": 1,
-  "source_revision": "86ac89e53283a7b08d587c9786e82cf8aebc77ad",
-  "strictly_audited_declarations": 39,
+  "source_revision": "369c11229e45605161e2e3b7bae6b65faa2830f5",
+  "strictly_audited_declarations": 41,
   "task_counts": {
-    "strict_pass": 11
+    "strict_pass": 13
   },
   "tasks": {
     "binom-comparison": {
@@ -53,6 +53,12 @@
         "AppellFF.appell3_zero_right",
         "AppellFF.appell4_zero_left",
         "AppellFF.appell4_zero_right"
+      ],
+      "status": "strict_pass"
+    },
+    "character-eval-nonzero": {
+      "names": [
+        "AppellFF.character_minus_one_nonzero"
       ],
       "status": "strict_pass"
     },
@@ -96,6 +102,12 @@
     "gauss-ratio": {
       "names": [
         "AppellFF.gauss_ratio_self"
+      ],
+      "status": "strict_pass"
+    },
+    "greene-coefficient-gauss": {
+      "names": [
+        "AppellFF.binom_gauss_nontrivial"
       ],
       "status": "strict_pass"
     },

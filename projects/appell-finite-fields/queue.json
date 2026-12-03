@@ -2,9 +2,9 @@
   "schema": 1,
   "tasks": [
     {
+      "depends": [],
       "id": "foundation",
       "module": "AppellFF",
-      "depends": [],
       "names": [
         "AppellFF.q",
         "AppellFF.g",
@@ -27,11 +27,11 @@
       ]
     },
     {
-      "id": "jacobi-basics",
-      "module": "AppellFF.JacobiBasics",
       "depends": [
         "foundation"
       ],
+      "id": "jacobi-basics",
+      "module": "AppellFF.JacobiBasics",
       "names": [
         "AppellFF.jacobi_one_one",
         "AppellFF.jacobi_one_nontrivial",
@@ -40,11 +40,11 @@
       ]
     },
     {
-      "id": "character-sums",
-      "module": "AppellFF.CharacterSums",
       "depends": [
         "foundation"
       ],
+      "id": "character-sums",
+      "module": "AppellFF.CharacterSums",
       "names": [
         "AppellFF.sum_nontrivial_character",
         "AppellFF.character_neg_one_sq",
@@ -52,11 +52,11 @@
       ]
     },
     {
-      "id": "boundary-values",
-      "module": "AppellFF.Boundary",
       "depends": [
         "foundation"
       ],
+      "id": "boundary-values",
+      "module": "AppellFF.Boundary",
       "names": [
         "AppellFF.appell1_zero_right",
         "AppellFF.appell2_zero_left",
@@ -68,64 +68,80 @@
       ]
     },
     {
-      "id": "jacobi-complete",
-      "module": "AppellFF.JacobiComplete",
       "depends": [
         "jacobi-basics"
       ],
+      "id": "jacobi-complete",
+      "module": "AppellFF.JacobiComplete",
       "names": [
         "AppellFF.jacobi_gauss_complete"
       ]
     },
     {
+      "depends": [],
       "id": "binom-one-one",
       "module": "AppellFF.AutoBinomOne",
-      "depends": [],
       "names": [
         "AppellFF.binom_trivial_trivial"
       ]
     },
     {
+      "depends": [],
       "id": "binom-lower",
       "module": "AppellFF.AutoBinomLower",
-      "depends": [],
       "names": [
         "AppellFF.binom_trivial_lower"
       ]
     },
     {
+      "depends": [],
       "id": "binom-diagonal",
       "module": "AppellFF.AutoBinomDiagonal",
-      "depends": [],
       "names": [
         "AppellFF.binom_nontrivial_diagonal"
       ]
     },
     {
+      "depends": [],
       "id": "gauss-jacobi-product",
       "module": "AppellFF.AutoGaussJacobi",
-      "depends": [],
       "names": [
         "AppellFF.gauss_jacobi_product"
       ]
     },
     {
+      "depends": [],
       "id": "gauss-ratio",
       "module": "AppellFF.AutoGaussRatio",
-      "depends": [],
       "names": [
         "AppellFF.gauss_ratio_self"
       ]
     },
     {
-      "id": "binom-comparison",
-      "module": "AppellFF.AutoBinomComparison",
       "depends": [
         "binom-lower",
         "binom-diagonal"
       ],
+      "id": "binom-comparison",
+      "module": "AppellFF.AutoBinomComparison",
       "names": [
         "AppellFF.binom_diag_eq_lower"
+      ]
+    },
+    {
+      "depends": [],
+      "id": "greene-coefficient-gauss",
+      "module": "AppellFF.AutoGreeneCoeff",
+      "names": [
+        "AppellFF.binom_gauss_nontrivial"
+      ]
+    },
+    {
+      "depends": [],
+      "id": "character-eval-nonzero",
+      "module": "AppellFF.AutoCharNonzero",
+      "names": [
+        "AppellFF.character_minus_one_nonzero"
       ]
     }
   ]

@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "authorized_additional_spend_usd": 0,
+  "public_synthetic_only": true,
+  "providers": {
+    "gemini": {
+      "status": "skipped_free_project_not_attested",
+      "calls": 0
+    },
+    "openrouter": {
+      "status": "skipped_missing_configuration",
+      "calls": 0
+    }
+  }
+}

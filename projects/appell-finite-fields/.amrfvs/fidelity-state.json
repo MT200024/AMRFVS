@@ -1,0 +1,111 @@
+{
+  "schema": 1,
+  "certified_count": 0,
+  "total": 9,
+  "statements": [
+    {
+      "id": "M01",
+      "label": "Theorem 1.1",
+      "status": "source_review_pending",
+      "proof_declarations": [],
+      "audit_coverage": false,
+      "missing": [
+        "Exact integral/character-sum definitions and three relations"
+      ],
+      "certified": false
+    },
+    {
+      "id": "M02",
+      "label": "Theorem 1.3",
+      "status": "source_review_pending",
+      "proof_declarations": [],
+      "audit_coverage": false,
+      "missing": [
+        "Full transformation and boundary cases"
+      ],
+      "certified": false
+    },
+    {
+      "id": "M03",
+      "label": "Theorem 1.4",
+      "status": "source_review_pending",
+      "proof_declarations": [],
+      "audit_coverage": false,
+      "missing": [
+        "Full transformation and normalization"
+      ],
+      "certified": false
+    },
+    {
+      "id": "M04",
+      "label": "Theorem 1.5",
+      "status": "source_review_pending",
+      "proof_declarations": [],
+      "audit_coverage": false,
+      "missing": [
+        "Reduction formula and domain restrictions"
+      ],
+      "certified": false
+    },
+    {
+      "id": "M05",
+      "label": "Corollary 1.6",
+      "status": "source_review_pending",
+      "proof_declarations": [],
+      "audit_coverage": false,
+      "missing": [
+        "Exact specialization"
+      ],
+      "certified": false
+    },
+    {
+      "id": "M06",
+      "label": "Lemma 2.1",
+      "status": "proof_evidence_present_source_unavailable",
+      "proof_declarations": [
+        "AppellFF.gauss_reflection"
+      ],
+      "audit_coverage": true,
+      "missing": [
+        "Exact source and additive-character specialization"
+      ],
+      "certified": false
+    },
+    {
+      "id": "M07",
+      "label": "Lemma 2.2",
+      "status": "proof_evidence_present_source_unavailable",
+      "proof_declarations": [
+        "AppellFF.jacobi_gauss_complete"
+      ],
+      "audit_coverage": true,
+      "missing": [
+        "Exact source, signs, delta term and additive-character specialization"
+      ],
+      "certified": false
+    },
+    {
+      "id": "M08",
+      "label": "Proposition 2.3",
+      "status": "source_review_pending",
+      "proof_declarations": [],
+      "audit_coverage": false,
+      "missing": [
+        "Greene definition, character enumeration, full cases and exact manuscript formula"
+      ],
+      "certified": false
+    },
+    {
+      "id": "M09",
+      "label": "Proposition 3.1",
+      "status": "source_review_pending",
+      "proof_declarations": [],
+      "audit_coverage": false,
+      "missing": [
+        "Three exact transformation statements and proof dependencies"
+      ],
+      "certified": false
+    }
+  ],
+  "policy": "Exact authoritative source and independent semantic correspondence required; no certificates automatically awarded by this pilot."
+}

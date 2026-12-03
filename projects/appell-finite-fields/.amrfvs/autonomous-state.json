@@ -1,6 +1,6 @@
 {
   "authorized_additional_spend_usd": 0,
-  "automatic_repairs_accepted": 1,
+  "automatic_repairs_accepted": 0,
   "combined_audit": "passed",
   "engine": "0.4-local-pilot",
   "handoff": {
@@ -8,69 +8,37 @@
     "reason": "No eligible untried strategy in this bounded manifest; no default-branch dispatch entry point authorized",
     "status": "needs_new_reviewed_obligations"
   },
-  "manifest_sha256": "2dfed6f05d40f0d2d32f7d8e4bf39fd9151ff44f5e41057cbff44d8ac23ad58b",
+  "manifest_sha256": "914fb80613f208703375c01756b4a897d044430d86b805283c5dc63fa0fb62ce",
   "manuscript_certified_count": 0,
   "provider_calls": 0,
-  "queued_declarations": 39,
-  "regression_fixtures_passed": 1,
-  "run_id": "47169451158",
+  "queued_declarations": 41,
+  "regression_fixtures_passed": 0,
+  "run_id": "47198461257",
   "schema": 1,
-  "source_revision": "86ac89e53283a7b08d587c9786e82cf8aebc77ad",
-  "strictly_audited_declarations": 39,
+  "source_revision": "369c11229e45605161e2e3b7bae6b65faa2830f5",
+  "strictly_audited_declarations": 41,
   "task_counts": {
-    "strict_pass": 7
+    "strict_pass": 2
   },
   "tasks": {
-    "binom-comparison": {
-      "accepted_source_sha256": "7d2da1d2515bad2f53320932afbd8ae49b9782a8a981102f30e8e5fb890e57f6",
+    "character-eval-nonzero": {
+      "accepted_source_sha256": "177aab483c934bcafdb99e53f86f6afffd26e3e3cc9a0879fd0f32a2f04a45f4",
       "attempts": [
         {
-          "body_sha256": "8cb3644fd1efea0db6d205ce8df90e27c96babb8aeeb4e0eec95b474e8f70c60",
+          "body_sha256": "c9d8552c108afb8b3e36d4000ef194633524cd1a02ea2914656acdaecff996ac",
           "diagnostic_kind": null,
           "status": "strict_pass",
           "strategy": "reviewed-strategy-1"
         }
       ],
-      "declaration": "AppellFF.binom_diag_eq_lower",
+      "declaration": "AppellFF.character_minus_one_nonzero",
       "fixture": false,
-      "module": "AppellFF.AutoBinomComparison",
-      "statement_sha256": "a94ea23ddbd175eb08a7f45233939c6d60a7b0695b774e71173483290c575bfa",
+      "module": "AppellFF.AutoCharNonzero",
+      "statement_sha256": "eb8d63aeb92673e582d42200c2931a91ae261bd0340c8e958f7adf20a83fe3f3",
       "status": "strict_pass"
     },
-    "binom-diagonal": {
-      "accepted_source_sha256": "8756ce0038b52461feb25e82582342c38cf6adaee61ace75430d07b3a19bf328",
-      "attempts": [
-        {
-          "body_sha256": "6ff030f67154939bb415dca14a5f03480042fea2899b8baa6d73f9cbf88142b7",
-          "diagnostic_kind": null,
-          "status": "strict_pass",
-          "strategy": "reviewed-strategy-1"
-        }
-      ],
-      "declaration": "AppellFF.binom_nontrivial_diagonal",
-      "fixture": false,
-      "module": "AppellFF.AutoBinomDiagonal",
-      "statement_sha256": "b69e19b5446e18b8af5d8a19492283de89d7fdd853a7b0ab5d881db271b0bd10",
-      "status": "strict_pass"
-    },
-    "binom-lower": {
-      "accepted_source_sha256": "293bbe9c60544144cbbbb292393e2ebeb24b763b7bc7196800bdf9ebe2912263",
-      "attempts": [
-        {
-          "body_sha256": "1b339e4a03e51be067eee6631aeb932b1b0892cda4507e807656b19ca145928d",
-          "diagnostic_kind": null,
-          "status": "strict_pass",
-          "strategy": "reviewed-strategy-1"
-        }
-      ],
-      "declaration": "AppellFF.binom_trivial_lower",
-      "fixture": false,
-      "module": "AppellFF.AutoBinomLower",
-      "statement_sha256": "5fd5719ce2ed966f2eaed5b956c73fe1a4e701519fa15b79a6af7ae32f5892cf",
-      "status": "strict_pass"
-    },
-    "binom-one-one": {
-      "accepted_source_sha256": "45c3a18b4bba6c2e75ca44c32a990eb3ca247d0fc32ffb78aaa77d3c87daa460",
+    "greene-coefficient-gauss": {
+      "accepted_source_sha256": "958a38fda7c5bccb797edeb6a7cf51e63d4002b711dd1b7b112ec8b340fa310d",
       "attempts": [
         {
           "body_sha256": "16f7e325d9075428f05d3e5c8ec5d799438f044644f3ff42d3694258988c69cc",
@@ -85,82 +53,16 @@
           "strategy": "local-simp-search"
         },
         {
-          "body_sha256": "40a2859bb62a27dd1a63a4d7a8bee32f0b33cd97bdfa601848fe66c3dba10ba5",
+          "body_sha256": "fe4e4bce10d366ab81ceb623c52b43e4b950ee5fd16967bef4391e89656e6fd4",
           "diagnostic_kind": null,
           "status": "strict_pass",
           "strategy": "reviewed-strategy-2"
         }
       ],
-      "declaration": "AppellFF.binom_trivial_trivial",
+      "declaration": "AppellFF.binom_gauss_nontrivial",
       "fixture": false,
-      "module": "AppellFF.AutoBinomOne",
-      "statement_sha256": "72331125e3db9c6171b0c32c7a2fe2a187504f0e2e2ba9d11cc01346da690251",
-      "status": "strict_pass"
-    },
-    "cast-regression": {
-      "accepted_source_sha256": "fc1631a84e3605bbb736ae4666a4a8fed554de3bce215fddc4c78c5eab41ad9c",
-      "attempts": [
-        {
-          "body_sha256": "3e324a09582579ae153469f4fe5e2f8a7ef997fe485d2481098db6e1f2af9849",
-          "diagnostic_kind": "cast_mismatch",
-          "status": "failed",
-          "strategy": "reviewed-strategy-1"
-        },
-        {
-          "body_sha256": "839c15e2093dd961860ccfea5d8b67fd53332f3fb2fc02ab56bfff44a66b57d3",
-          "diagnostic_kind": null,
-          "status": "strict_pass",
-          "strategy": "diagnostic-unfold-q"
-        }
-      ],
-      "declaration": "AppellFF.auto_cast_regression",
-      "fixture": true,
-      "module": "AppellFF.AutoCastRegression",
-      "statement_sha256": "f70f7b6abb6fcfb3b6b8e9a967484cf818bd16914abbeadd9eaf09df13eb7ba7",
-      "status": "strict_pass"
-    },
-    "gauss-jacobi-product": {
-      "accepted_source_sha256": "5597815c288dd33704ee26e4364c8bb39d263750e7c4e55087afafe6e7ab6a26",
-      "attempts": [
-        {
-          "body_sha256": "16f7e325d9075428f05d3e5c8ec5d799438f044644f3ff42d3694258988c69cc",
-          "diagnostic_kind": "unsolved_goals",
-          "status": "failed",
-          "strategy": "reviewed-strategy-1"
-        },
-        {
-          "body_sha256": "db5877bb4afff584ccbee3c752c0e918c9f593830c4b3cdb315920212b5560e8",
-          "diagnostic_kind": "unsolved_goals",
-          "status": "failed",
-          "strategy": "local-simp-search"
-        },
-        {
-          "body_sha256": "04c4b7b616c573dda04e3dad0652ad7c2ff253a696c78e53abb15bc55919db19",
-          "diagnostic_kind": null,
-          "status": "strict_pass",
-          "strategy": "reviewed-strategy-2"
-        }
-      ],
-      "declaration": "AppellFF.gauss_jacobi_product",
-      "fixture": false,
-      "module": "AppellFF.AutoGaussJacobi",
-      "statement_sha256": "4d9560117a869edd6d70950eb56a31becb01825804860c743aeef748b5f449a1",
-      "status": "strict_pass"
-    },
-    "gauss-ratio": {
-      "accepted_source_sha256": "a4ac144a96a675985fc2cbcd2948fb2350f311d29732cfb30a2dd06bd0262a7a",
-      "attempts": [
-        {
-          "body_sha256": "d10b53836ac00ea7660a6bab3bd2102174e86ee25031280514024d921007276e",
-          "diagnostic_kind": null,
-          "status": "strict_pass",
-          "strategy": "reviewed-strategy-1"
-        }
-      ],
-      "declaration": "AppellFF.gauss_ratio_self",
-      "fixture": false,
-      "module": "AppellFF.AutoGaussRatio",
-      "statement_sha256": "97f3747b7e641790ec43760935f1dc1aa82bcccab9f1126ea71c2ad614957ad2",
+      "module": "AppellFF.AutoGreeneCoeff",
+      "statement_sha256": "06179aac508e41f97916fb1dfa8abc7bbfd5ec5b24f60e6193b0298d9177f0e7",
       "status": "strict_pass"
     }
   }
