@@ -26,7 +26,7 @@ if d["combined_audit"]=="passed":
     audited=read(e/"autonomous-combined-axioms.json")
     if audited.get("status")!="passed" or any(set(a)-{"propext","Classical.choice","Quot.sound"} for a in audited["axioms"].values()):
         raise SystemExit("combined audit failed policy")
-    manifest=read("autonomous-goals.json")
+    manifest=read(e/"next-manifest.json")
     by_id={t["id"]:t for t in manifest["tasks"]}
     for k,row in d["tasks"].items():
         if row["status"]!="strict_pass" or row.get("fixture"):

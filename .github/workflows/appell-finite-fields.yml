@@ -1,80 +1,10 @@
 name: AMRFVS Appell finite-field pilot
 on:
-  push:
-    branches: [amrfvs/appell-finite-fields]
-    paths:
-      - 'projects/appell-finite-fields/**'
-      - '.github/workflows/appell-finite-fields.yml'
   workflow_dispatch:
 permissions:
   contents: read
-concurrency:
-  group: appell-finite-fields-${{ github.ref }}
-  cancel-in-progress: false
 jobs:
-  verify:
-    if: github.ref == 'refs/heads/amrfvs/appell-finite-fields'
+  retired:
     runs-on: ubuntu-latest
-    timeout-minutes: 50
-    defaults:
-      run:
-        working-directory: projects/appell-finite-fields
     steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - name: Install pinned Lean
-        run: |
-          set -euo pipefail
-          curl -fsSL --retry 2 https://github.com/leanprover/elan/releases/download/v4.4.0/elan-x86_64-unknown-linux-gnu.tar.gz -o "$RUNNER_TEMP/elan.tar.gz"
-          tar xzf "$RUNNER_TEMP/elan.tar.gz" -C "$RUNNER_TEMP"
-          "$RUNNER_TEMP/elan-init" -y --default-toolchain none --no-modify-path
-          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - name: Resolve pinned Mathlib
-        run: |
-          set -euo pipefail
-          mkdir -p evidence
-          lean --version | tee evidence/lean-version.txt
-          lake update 2>&1 | tee evidence/lake-update.log
-          lake exe cache get 2>&1 | tee evidence/cache.log
-      - name: Replay frozen foundational queue
-        run: python3 campaign.py
-      - name: Automatically generate, repair, verify and advance new goals
-        run: python3 autonomous.py autonomous-goals.json evidence/campaign-state.json queue.json evidence
-      - name: Preserve source and proof evidence
-        if: always()
-        run: |
-          mkdir -p evidence
-          tar -czf evidence/appell-candidate-source.tar.gz AppellFF AppellFF.lean Audit.lean audit.py campaign.py autonomous.py autonomous-goals.json publish.py queue.json lakefile.toml lean-toolchain lake-manifest.json README.md
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: appell-finite-fields-evidence
-          path: projects/appell-finite-fields/evidence/
-          if-no-files-found: warn
-  checkpoint:
-    needs: verify
-    if: always() && github.ref == 'refs/heads/amrfvs/appell-finite-fields'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: appell-finite-fields-evidence
-          path: projects/appell-finite-fields/evidence
-      - name: Promote only combined-audited sources and checkpoint
-        working-directory: projects/appell-finite-fields
-        run: |
-          set -euo pipefail
-          python3 publish.py
-          git config user.name "AMRFVS controller"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f .amrfvs/campaign-state.json
-          if test -f .amrfvs/autonomous-state.json; then git add -f .amrfvs/autonomous-state.json; fi
-          git add AppellFF
-          git diff --cached --quiet && exit 0
-          git commit -m "AMRFVS: preserve verified autonomous campaign evidence [skip ci]"
-          git push origin HEAD:refs/heads/amrfvs/appell-finite-fields
+      - run: echo "Superseded by Continuous Research on the default branch; use that entry point."

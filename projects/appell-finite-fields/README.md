@@ -21,3 +21,6 @@ Only standard Lean axioms are allowed. No external model calls or paid services.
 
 ## AMRFVS v0.4 automatic repair acceptance campaign
 The shared engine is pinned at 1154520779b2d38f5cadcca3695246a93d8f006d. It replays the 33-declaration baseline, then executes a reviewed seven-task manifest (six new supporting obligations and one regression fixture). The regression fixture reproduces the previous real cast mismatch, and the engine must derive the repair from diagnostics. It tries bounded local Lean search, promotes only strictly audited sources with matching hashes, and preserves a combined checkpoint. The verification job has read-only repository permissions; the separate checkpoint job promotes only matching verified source. No external AI calls or new expenses. Manuscript certification remains separate. No default-branch edits or unrestricted cross-workflow loop.
+
+## v0.5
+The default-branch continuous-research entry point selects successive bounded batches from research-plan.json, replays the current baseline, runs local proof search, promotes verified sources and updates the public checkpoint. Manuscript-level evidence is fail-closed until the exact LaTeX source is accessible. The old branch-specific push workflow is retired to avoid duplicate campaigns.

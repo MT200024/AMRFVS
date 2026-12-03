@@ -76,6 +76,57 @@
       "names": [
         "AppellFF.jacobi_gauss_complete"
       ]
+    },
+    {
+      "id": "binom-one-one",
+      "module": "AppellFF.AutoBinomOne",
+      "depends": [],
+      "names": [
+        "AppellFF.binom_trivial_trivial"
+      ]
+    },
+    {
+      "id": "binom-lower",
+      "module": "AppellFF.AutoBinomLower",
+      "depends": [],
+      "names": [
+        "AppellFF.binom_trivial_lower"
+      ]
+    },
+    {
+      "id": "binom-diagonal",
+      "module": "AppellFF.AutoBinomDiagonal",
+      "depends": [],
+      "names": [
+        "AppellFF.binom_nontrivial_diagonal"
+      ]
+    },
+    {
+      "id": "gauss-jacobi-product",
+      "module": "AppellFF.AutoGaussJacobi",
+      "depends": [],
+      "names": [
+        "AppellFF.gauss_jacobi_product"
+      ]
+    },
+    {
+      "id": "gauss-ratio",
+      "module": "AppellFF.AutoGaussRatio",
+      "depends": [],
+      "names": [
+        "AppellFF.gauss_ratio_self"
+      ]
+    },
+    {
+      "id": "binom-comparison",
+      "module": "AppellFF.AutoBinomComparison",
+      "depends": [
+        "binom-lower",
+        "binom-diagonal"
+      ],
+      "names": [
+        "AppellFF.binom_diag_eq_lower"
+      ]
     }
   ]
 }
