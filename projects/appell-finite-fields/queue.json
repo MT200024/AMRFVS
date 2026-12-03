@@ -163,6 +163,26 @@
       "names": [
         "AppellFF.shifted_binom_pair"
       ]
+    },
+    {
+      "depends": [
+        "character-eval-nonzero"
+      ],
+      "id": "character-sign-inverse",
+      "module": "AppellFF.AutoCharSignInverse",
+      "names": [
+        "AppellFF.character_minus_one_inverse"
+      ]
+    },
+    {
+      "depends": [
+        "shifted-greene-top"
+      ],
+      "id": "greene-top-rescale",
+      "module": "AppellFF.AutoGreeneTopRescale",
+      "names": [
+        "AppellFF.shifted_binom_top_rescale"
+      ]
     }
   ]
 }

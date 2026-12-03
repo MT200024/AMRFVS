@@ -1,16 +1,10 @@
 {
-  "campaigns_completed": 2,
+  "campaigns_completed": 3,
   "handoff": {
-    "automatic_dispatch": true,
-    "next_tasks": [
-      "character-sign-inverse",
-      "greene-top-rescale"
-    ],
-    "remaining_unattempted": [
-      "character-sign-inverse",
-      "greene-top-rescale"
-    ],
-    "status": "ready"
+    "automatic_dispatch": false,
+    "next_tasks": [],
+    "remaining_unattempted": [],
+    "status": "needs_new_reviewed_obligations"
   },
   "history": [
     {
@@ -30,17 +24,26 @@
       ],
       "source_revision": "c3d324eb9e0c15e93bb81800a496e575c8fe4ad0",
       "strict_pass": 2
+    },
+    {
+      "run_id": "47200519122",
+      "selected": [
+        "character-sign-inverse",
+        "greene-top-rescale"
+      ],
+      "source_revision": "2edf3b78e12f9152b247edec0ec4e3776b32bd1c",
+      "strict_pass": 2
     }
   ],
   "manuscript_certified_count": 0,
   "plan_sha256": "849c65f709071fcec90d56d3174a3fd430d5521f3b17d909c8ca5267a7907064",
   "project": "appell-finite-fields",
-  "run_id": "47199471121",
+  "run_id": "47200519122",
   "schema": 1,
-  "source_revision": "c3d324eb9e0c15e93bb81800a496e575c8fe4ad0",
-  "strictly_audited_declarations": 43,
+  "source_revision": "2edf3b78e12f9152b247edec0ec4e3776b32bd1c",
+  "strictly_audited_declarations": 45,
   "task_counts": {
-    "strict_pass": 4
+    "strict_pass": 6
   },
   "tasks": {
     "character-eval-nonzero": {
@@ -57,6 +60,22 @@
       "fixture": false,
       "module": "AppellFF.AutoCharNonzero",
       "statement_sha256": "eb8d63aeb92673e582d42200c2931a91ae261bd0340c8e958f7adf20a83fe3f3",
+      "status": "strict_pass"
+    },
+    "character-sign-inverse": {
+      "accepted_source_sha256": "165e58907d4f633450c4b35bfe42b1dbd1d8918f88386f51fd8e78544741ee48",
+      "attempts": [
+        {
+          "body_sha256": "10eb4bd808936155bc8be21ef220201ec2970aed68a403de5428937ecd12894a",
+          "diagnostic_kind": null,
+          "status": "strict_pass",
+          "strategy": "reviewed-strategy-1"
+        }
+      ],
+      "declaration": "AppellFF.character_minus_one_inverse",
+      "fixture": false,
+      "module": "AppellFF.AutoCharSignInverse",
+      "statement_sha256": "2173b5c62ac9084be45f9d753d09d4fafe0607324fe2d28a65c90542447adbd4",
       "status": "strict_pass"
     },
     "greene-coefficient-gauss": {
@@ -85,6 +104,22 @@
       "fixture": false,
       "module": "AppellFF.AutoGreeneCoeff",
       "statement_sha256": "06179aac508e41f97916fb1dfa8abc7bbfd5ec5b24f60e6193b0298d9177f0e7",
+      "status": "strict_pass"
+    },
+    "greene-top-rescale": {
+      "accepted_source_sha256": "d696f363b1a5eac10eb747bc4d9a4f192e5e77c090899d2e4db7966c6237cac5",
+      "attempts": [
+        {
+          "body_sha256": "e17c10682e67eba7a5407d9f2133c27c6b80bf5ca0c9e40b6bcb64899b236565",
+          "diagnostic_kind": null,
+          "status": "strict_pass",
+          "strategy": "reviewed-strategy-1"
+        }
+      ],
+      "declaration": "AppellFF.shifted_binom_top_rescale",
+      "fixture": false,
+      "module": "AppellFF.AutoGreeneTopRescale",
+      "statement_sha256": "45be621f87145c202889a6f493b029d0f27af8cf3f0c607d2e09c947e78b2c40",
       "status": "strict_pass"
     },
     "shifted-greene-lower": {
