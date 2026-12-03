@@ -8,65 +8,33 @@
     "reason": "No eligible untried strategy in this bounded manifest; no default-branch dispatch entry point authorized",
     "status": "needs_new_reviewed_obligations"
   },
-  "manifest_sha256": "c0f1f052910ffa3c2317dc671f10bfbb62299f3e6c60af5fda964dcab0b55252",
+  "manifest_sha256": "96a75f1707e2c28a185f78272b71a5bdbe2dcbdd7890e7012142061b48647155",
   "manuscript_certified_count": 0,
   "provider_calls": 0,
-  "queued_declarations": 50,
+  "queued_declarations": 51,
   "regression_fixtures_passed": 0,
-  "run_id": "47206730121",
+  "run_id": "47207747225",
   "schema": 1,
-  "source_revision": "d640730ba50a96a8a6d9f3aa3c428661f2ad515f",
-  "strictly_audited_declarations": 50,
+  "source_revision": "14508f98081a46c3d246383e11bf227c1e96a529",
+  "strictly_audited_declarations": 51,
   "task_counts": {
-    "strict_pass": 3
+    "strict_pass": 1
   },
   "tasks": {
-    "normalized-shifted-coeff": {
-      "accepted_source_sha256": "6252edbd3f3e72d9e2ca380564b0f8dd5a7d46607ca52f5426e6b51de635b8b3",
+    "normalized-product": {
+      "accepted_source_sha256": "4f76730ebf0882c4048c01694192d4acea2ea9aedfa878416070e4e905e011f6",
       "attempts": [
         {
-          "body_sha256": "d28154414478ec0d850b63fc4292895386b2bf67b4db22a3232fd87cf73c366d",
+          "body_sha256": "a8a283526c0680750fc18103ff8735dbe4302c2feb2765e52257912b5deb77cc",
           "diagnostic_kind": null,
           "status": "strict_pass",
           "strategy": "reviewed-strategy-1"
         }
       ],
-      "declaration": "AppellFF.normalized_shifted_binom",
+      "declaration": "AppellFF.normalized_binom_product",
       "fixture": false,
-      "module": "AppellFF.AutoNormalizedCoeff",
-      "statement_sha256": "cea873ed8ee1cfdab6e5041d1ef2d05fd3a7378f2f96b9d6d67e51d0ee427b78",
-      "status": "strict_pass"
-    },
-    "trace-jacobi": {
-      "accepted_source_sha256": "5ea842fe9964e58a18c9516165cfaebe45f6335f9380085f8855e2287193d64d",
-      "attempts": [
-        {
-          "body_sha256": "f3d6ef78216b87121033798e19cbbdae73f3f3ef1bdeca22014ca128db41b01f",
-          "diagnostic_kind": null,
-          "status": "strict_pass",
-          "strategy": "reviewed-strategy-1"
-        }
-      ],
-      "declaration": "AppellFF.manuscript_lemma_2_2",
-      "fixture": false,
-      "module": "AppellFF.AutoTraceJacobi",
-      "statement_sha256": "29f5b8d26d595e66ed3f701a95a836a11c83315b6e60ebb7d9e45b2bd5abef14",
-      "status": "strict_pass"
-    },
-    "trace-reflection": {
-      "accepted_source_sha256": "53b778ddabadf92e530b7be7de561706b1adf7a736eeea132aaaeb4dd9b642e3",
-      "attempts": [
-        {
-          "body_sha256": "63da5a8b3f974e4091360bf86f9bfbc49e7b507f76d019cef020df437601be4d",
-          "diagnostic_kind": null,
-          "status": "strict_pass",
-          "strategy": "reviewed-strategy-1"
-        }
-      ],
-      "declaration": "AppellFF.manuscript_lemma_2_1",
-      "fixture": false,
-      "module": "AppellFF.AutoTraceReflection",
-      "statement_sha256": "2e2609b0596fc260bbd29a7a03447f0add9d7bee861a402b6f2c57d54f96a363",
+      "module": "AppellFF.AutoNormalizedProduct",
+      "statement_sha256": "d2842803f03d1d4840b3cf9d449b31db2cefa0bf1c610874b98cf533b8b8da34",
       "status": "strict_pass"
     }
   }

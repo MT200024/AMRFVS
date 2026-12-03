@@ -1,12 +1,11 @@
 {
-  "campaigns_completed": 5,
+  "campaigns_completed": 6,
   "handoff": {
     "automatic_dispatch": true,
     "next_tasks": [
-      "normalized-product"
+      "general-greene-mccarthy"
     ],
     "remaining_unattempted": [
-      "normalized-product",
       "general-greene-mccarthy"
     ],
     "status": "ready"
@@ -57,18 +56,26 @@
       ],
       "source_revision": "d640730ba50a96a8a6d9f3aa3c428661f2ad515f",
       "strict_pass": 3
+    },
+    {
+      "run_id": "47207747225",
+      "selected": [
+        "normalized-product"
+      ],
+      "source_revision": "14508f98081a46c3d246383e11bf227c1e96a529",
+      "strict_pass": 1
     }
   ],
   "manuscript_certified_count": 0,
   "plan_sha256": "ce48282ed0878f539b4bf1057932f6da789c428e0fee7b97ee57200dabb8964b",
   "previous_plan_sha256": "849c65f709071fcec90d56d3174a3fd430d5521f3b17d909c8ca5267a7907064",
   "project": "appell-finite-fields",
-  "run_id": "47206730121",
+  "run_id": "47207747225",
   "schema": 1,
-  "source_revision": "d640730ba50a96a8a6d9f3aa3c428661f2ad515f",
-  "strictly_audited_declarations": 50,
+  "source_revision": "14508f98081a46c3d246383e11bf227c1e96a529",
+  "strictly_audited_declarations": 51,
   "task_counts": {
-    "strict_pass": 11
+    "strict_pass": 12
   },
   "tasks": {
     "binom-ne-zero": {
@@ -161,6 +168,22 @@
       "fixture": false,
       "module": "AppellFF.AutoGreeneTopRescale",
       "statement_sha256": "45be621f87145c202889a6f493b029d0f27af8cf3f0c607d2e09c947e78b2c40",
+      "status": "strict_pass"
+    },
+    "normalized-product": {
+      "accepted_source_sha256": "4f76730ebf0882c4048c01694192d4acea2ea9aedfa878416070e4e905e011f6",
+      "attempts": [
+        {
+          "body_sha256": "a8a283526c0680750fc18103ff8735dbe4302c2feb2765e52257912b5deb77cc",
+          "diagnostic_kind": null,
+          "status": "strict_pass",
+          "strategy": "reviewed-strategy-1"
+        }
+      ],
+      "declaration": "AppellFF.normalized_binom_product",
+      "fixture": false,
+      "module": "AppellFF.AutoNormalizedProduct",
+      "statement_sha256": "d2842803f03d1d4840b3cf9d449b31db2cefa0bf1c610874b98cf533b8b8da34",
       "status": "strict_pass"
     },
     "normalized-shifted-coeff": {

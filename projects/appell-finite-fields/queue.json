@@ -233,6 +233,16 @@
       "names": [
         "AppellFF.normalized_shifted_binom"
       ]
+    },
+    {
+      "depends": [
+        "normalized-shifted-coeff"
+      ],
+      "id": "normalized-product",
+      "module": "AppellFF.AutoNormalizedProduct",
+      "names": [
+        "AppellFF.normalized_binom_product"
+      ]
     }
   ]
 }
