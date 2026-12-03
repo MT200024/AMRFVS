@@ -7,7 +7,7 @@ on:
       - '.github/workflows/appell-finite-fields.yml'
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: appell-finite-fields-${{ github.ref }}
   cancel-in-progress: false
@@ -35,14 +35,29 @@ jobs:
           lean --version | tee evidence/lean-version.txt
           lake update 2>&1 | tee evidence/lake-update.log
           lake exe cache get 2>&1 | tee evidence/cache.log
-      - name: Compile and audit foundation
+      - name: Execute bounded dependency-driven proof queue
         run: |
           set -euo pipefail
-          if grep -nE '\b(sorry|admit|axiom|sorryAx)\b' AppellFF/*.lean; then exit 1; fi
-          lake build AppellFF 2>&1 | tee evidence/build.log
-          lake env lean Audit.lean 2>&1 | tee evidence/replay.log
-          python3 audit.py evidence/replay.log
-          tar -czf evidence/appell-lean-source.tar.gz AppellFF AppellFF.lean Audit.lean audit.py lakefile.toml lean-toolchain lake-manifest.json README.md
+          python3 campaign.py
+      - name: Preserve source and proof evidence
+        if: always()
+        run: |
+          mkdir -p evidence
+          tar -czf evidence/appell-candidate-source.tar.gz AppellFF AppellFF.lean Audit.lean audit.py campaign.py queue.json lakefile.toml lean-toolchain lake-manifest.json README.md
+      - name: Persist public checkpoint on the research branch
+        if: always()
+        run: |
+          set -euo pipefail
+          test -f evidence/campaign-state.json || exit 0
+          test "${GITHUB_REF}" = refs/heads/amrfvs/appell-finite-fields
+          mkdir -p .amrfvs
+          cp evidence/campaign-state.json .amrfvs/campaign-state.json
+          git config user.name "AMRFVS controller"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .amrfvs/campaign-state.json
+          git diff --cached --quiet && exit 0
+          git commit -m "AMRFVS: preserve Appell campaign evidence [skip ci]"
+          git push origin HEAD:refs/heads/amrfvs/appell-finite-fields
       - uses: actions/upload-artifact@v4
         if: always()
         with:

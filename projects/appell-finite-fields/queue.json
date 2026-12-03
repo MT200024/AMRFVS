@@ -1,0 +1,81 @@
+{
+  "schema": 1,
+  "tasks": [
+    {
+      "id": "foundation",
+      "module": "AppellFF",
+      "depends": [],
+      "names": [
+        "AppellFF.q",
+        "AppellFF.g",
+        "AppellFF.j",
+        "AppellFF.binom",
+        "AppellFF.charDelta",
+        "AppellFF.fieldDelta",
+        "AppellFF.trivial_gauss",
+        "AppellFF.gauss_nonzero",
+        "AppellFF.inverse_additive_product",
+        "AppellFF.jacobi_comm",
+        "AppellFF.mcCarthy2",
+        "AppellFF.appell1",
+        "AppellFF.appell2",
+        "AppellFF.appell3",
+        "AppellFF.appell4",
+        "AppellFF.appell1_zero_left",
+        "AppellFF.mcCarthy2_zero",
+        "AppellFF.gauss_reflection"
+      ]
+    },
+    {
+      "id": "jacobi-basics",
+      "module": "AppellFF.JacobiBasics",
+      "depends": [
+        "foundation"
+      ],
+      "names": [
+        "AppellFF.jacobi_one_one",
+        "AppellFF.jacobi_one_nontrivial",
+        "AppellFF.jacobi_inverse",
+        "AppellFF.jacobi_nontrivial_product"
+      ]
+    },
+    {
+      "id": "character-sums",
+      "module": "AppellFF.CharacterSums",
+      "depends": [
+        "foundation"
+      ],
+      "names": [
+        "AppellFF.sum_nontrivial_character",
+        "AppellFF.character_neg_one_sq",
+        "AppellFF.q_ne_zero"
+      ]
+    },
+    {
+      "id": "boundary-values",
+      "module": "AppellFF.Boundary",
+      "depends": [
+        "foundation"
+      ],
+      "names": [
+        "AppellFF.appell1_zero_right",
+        "AppellFF.appell2_zero_left",
+        "AppellFF.appell2_zero_right",
+        "AppellFF.appell3_zero_left",
+        "AppellFF.appell3_zero_right",
+        "AppellFF.appell4_zero_left",
+        "AppellFF.appell4_zero_right"
+      ]
+    },
+    {
+      "id": "jacobi-complete",
+      "module": "AppellFF.JacobiComplete",
+      "depends": [
+        "jacobi-basics"
+      ],
+      "names": [
+        "AppellFF.jacobi_gauss_complete"
+      ]
+    }
+  ]
+}

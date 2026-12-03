@@ -15,3 +15,6 @@ To reproduce: lake update; lake exe cache get; lake build AppellFF;
 lake env lean Audit.lean (save stdout to evidence/replay.log);
 python3 audit.py evidence/replay.log. Inspect evidence/axiom-audit.json.
 Only standard Lean axioms are allowed. No external model calls or paid services.
+
+## Bounded automatic campaign
+`python3 campaign.py` executes the prepared dependency queue, audits each successful module, skips dependent obligations when their prerequisites fail, continues independent work, and performs a combined audit. Logs and checkpoint JSON are preserved even when a stage fails. Candidate source archives may include failed modules; only declarations listed by the passing combined audit are accepted. The previous binomial coefficient definition was corrected to use the inverse character in the Jacobi sum; manuscript LaTeX and theorem statements remain unchanged. No AI reasoning calls are made by this bounded controller. It cannot synthesize arbitrary new proofs or continue after exhausting the prepared queue. The exact additive character, character enumeration and manuscript fidelity remain unresolved.

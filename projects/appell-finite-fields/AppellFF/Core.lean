@@ -10,7 +10,7 @@ abbrev Character (F : Type*) [Field F] := MulChar F ℂ
 def q (F : Type*) [Fintype F] : ℂ := Fintype.card F
 def g (θ : AddChar F ℂ) (χ : Character F) : ℂ := gaussSum χ θ
 def j (A B : Character F) : ℂ := jacobiSum A B
-def binom (A B : Character F) : ℂ := B (-1) / q F * j A B
+def binom (A B : Character F) : ℂ := B (-1) / q F * j A B⁻¹
 
 def charDelta (A : Character F) : ℂ := by
   classical
