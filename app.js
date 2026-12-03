@@ -51,6 +51,18 @@ async function update(p,v){
     }
   }catch(e){add(detail,"p","Recent commit history unavailable: "+e.message,"warn")}
   if(p.checkpoint){try{const d=await get(rawFile(p,p.checkpoint));const a=parsePaperI(d);add(detail,"h3","Current controller checkpoint");add(detail,"p",String(d.status)+" · phase: "+String(d.phase)+" · run: "+String(d.evidence_run),"small");add(detail,"p","Current checkpoint lists "+(Array.isArray(d.original_admissions_discharged)?d.original_admissions_discharged.length:"unknown")+" discharged admissions in this campaign; earlier verified evidence is separate.","small");rows(detail,"Admission status",a);rows(detail,"Manuscript obligations",d.manuscript_obligations.map(x=>({label:String(x.id),status:String(x.status)})));}catch(e){add(detail,"p","Live checkpoint unavailable: "+e.message,"warn")}}
+  if(p.campaignCheckpoint){try{
+    const c=await get(rawFile(p,p.campaignCheckpoint));
+    if(c.schema!==1||!c.tasks||!Number.isInteger(c.queued_declarations)||!Number.isInteger(c.strictly_audited_declarations)||c.strictly_audited_declarations<0||c.strictly_audited_declarations>c.queued_declarations)throw Error("Invalid campaign checkpoint");
+    add(detail,"h3","Latest automatic proof campaign");
+    add(detail,"p","Run "+String(c.run_id)+" · "+String(c.source_revision).slice(0,12)+" · combined audit: "+String(c.combined_audit),"small");
+    link(detail,"Campaign evidence",GH+p.repo+"/actions/runs/"+encodeURIComponent(String(c.run_id)));
+    if(c.combined_audit==="passed")metric(detail,{label:"Combined strict audit (current campaign)",value:c.strictly_audited_declarations+"/"+c.queued_declarations,n:c.strictly_audited_declarations,total:c.queued_declarations});
+    else add(detail,"p","Combined audit not passed; no new combined certificates accepted.","warn");
+    rows(detail,"Research queue",Object.entries(c.tasks).map(([label,t])=>({label,status:String(t.status),cls:t.status==="strict_pass"?"ok":"warn"})));
+    rows(detail,"Declaration-level stage results",Object.values(c.tasks).flatMap(t=>(t.names||[]).map(label=>({label,status:c.combined_audit==="passed"&&t.status==="strict_pass"?"Combined audit pass":String(t.status),cls:c.combined_audit==="passed"&&t.status==="strict_pass"?"ok":"small"}))));
+    add(detail,"p","Manuscript certificates remain separate: "+String(c.manuscript_certified_count)+"/9. Provider calls in this campaign: "+String(c.provider_calls),"small");
+  }catch(e){add(detail,"p","New campaign checkpoint not yet available: "+e.message,"warn")}}
   if(p.register){try{const t=await get(rawFile(p,p.register),"text");const a=parsePaperII(t);const n=a.filter(x=>x.status==="Frozen certificate").length;metric(detail,{label:"Current public checklist · frozen / relative to cited inputs",value:n+"/43",n,total:43});rows(detail,"Manuscript statement IDs",a)}catch(e){add(detail,"p","Live checklist unavailable: "+e.message,"warn")}}
 }
 async function providerStatus(){

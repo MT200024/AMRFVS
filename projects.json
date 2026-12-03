@@ -101,7 +101,7 @@
       "runFilter": "AMRFVS Appell finite-field pilot",
       "metrics": [
         {
-          "label": "Strictly audited foundational declarations",
+          "label": "Run 3 audited declarations (previous normalization)",
           "value": "18/18",
           "n": 18,
           "total": 18
@@ -111,12 +111,16 @@
           "value": "0/9",
           "n": 0,
           "total": 9
+        },
+        {
+          "label": "New campaign targets",
+          "value": "33"
         }
       ],
       "tasks": [
-        "Confirm Gauss reflection manuscript correspondence",
-        "Jacobi–Gauss identity, orthogonality, Greene–McCarthy comparison",
-        "Main Appell transformations"
+        "Run bounded 33-declaration verification queue",
+        "Complete exact character enumeration and primitive additive character correspondence",
+        "Review manuscript identities and develop main transformations"
       ],
       "evidence": "https://github.com/MT200024/AMRFVS/actions/runs/47064817891",
       "export": "https://github.com/MT200024/AMRFVS/actions/runs/47064817891/artifacts/15699148822",
@@ -142,7 +146,8 @@
         "AppellFF.mcCarthy2_zero",
         "AppellFF.gauss_reflection"
       ],
-      "note": "Run 3 compiled and audited 18 declarations (11 definitions, 7 theorems). Fidelity remains separate."
+      "note": "Run 3 audited 18 declarations; the binomial normalization was corrected in Run 4 and must be re-audited. Latest campaign checkpoint is displayed separately.",
+      "campaignCheckpoint": "projects/appell-finite-fields/.amrfvs/campaign-state.json"
     }
   ],
   "policy": {
