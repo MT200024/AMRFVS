@@ -48,7 +48,7 @@ def validate(manifest):
             raise ValueError("statement must be a reviewed theorem header ending in := by")
         if sha(task["statement"]) != task["statement_sha256"]:
             raise ValueError("frozen theorem statement hash mismatch")
-        if not all(MODULE.fullmatch(x) for x in task["imports"]):
+        if not all(MODULE.fullmatch(x) for x in task["imports"] + task.get("opens", [])):
             raise ValueError("bad import")
         if not all(IDENT.fullmatch(x) for x in task.get("unfold", [])):
             raise ValueError("unapproved unfold name")
@@ -98,7 +98,7 @@ def render(task, body):
     if any(not line.startswith("  ") for line in body.splitlines() if line.strip()):
         raise ValueError("invalid proof indentation")
     return ("\n".join("import " + mod for mod in task["imports"]) +
-            "\n\nopen scoped BigOperators\nnoncomputable section\n\n" +
+            "\n\nopen scoped BigOperators\n" + "".join("open " + mod + "\n" for mod in task.get("opens", [])) + "noncomputable section\n\n" +
             task["statement"] + "\n" + body.rstrip() + "\n")
 
 def parse_axioms(log, expected):
@@ -185,7 +185,10 @@ def run(manifest_path, baseline_path, queue_path, evidence_path):
         raise SystemExit("baseline audit not complete; no new proof promotion")
     if set(base_names) & {t["declaration"] for t in tasks}:
         raise SystemExit("candidate redeclares existing audited declaration")
-    state = {"schema": 1, "engine": "0.4-local-pilot", "source_revision": os.getenv("GITHUB_SHA","local"),
+    previous_path = Path(".amrfvs/autonomous-state.json")
+    previous = json.loads(previous_path.read_text()) if previous_path.is_file() else {}
+    manifest_hash = sha(json.dumps(manifest,sort_keys=True))
+    state = {"schema": 1, "manifest_sha256":manifest_hash, "engine": "0.4-local-pilot", "source_revision": os.getenv("GITHUB_SHA","local"),
              "run_id": os.getenv("GITHUB_RUN_ID","local"), "tasks": {}, "combined_audit": "pending",
              "provider_calls": 0, "authorized_additional_spend_usd": 0, "manuscript_certified_count": 0}
     def save():
@@ -199,8 +202,22 @@ def run(manifest_path, baseline_path, queue_path, evidence_path):
         if any(state["tasks"].get(dep,{}).get("status") != "strict_pass" for dep in task["depends"]):
             state["tasks"][k] = {"status": "blocked_dependency", "declaration": decl, "attempts": [], "fixture": bool(task.get("fixture"))}
             save(); continue
+        prior = previous.get("tasks",{}).get(k,{})
         if path.exists():
-            raise SystemExit("refusing to overwrite existing Lean file: " + str(path))
+            source = path.read_text(encoding="utf-8")
+            if (previous.get("combined_audit") != "passed" or prior.get("status") != "strict_pass"
+                or prior.get("statement_sha256") != task["statement_sha256"]
+                or prior.get("accepted_source_sha256") != sha(source)
+                or task["statement"] + "\n" not in source):
+                raise SystemExit("refusing to overwrite unrecognized existing Lean file: " + str(path))
+            rc, _ = run_command(["lake","build",mod], evidence / (k+"-retained-build.log"),180)
+            ok = rc == 0 and replay([mod],[decl],evidence,k+"-retained") is not None
+            state["tasks"][k] = dict(prior,status="strict_pass" if ok else "retained_replay_failed",retained=True)
+            if ok: accepted.append(task)
+            save(); continue
+        if previous.get("manifest_sha256")==manifest_hash and prior.get("status")=="strategies_exhausted":
+            state["tasks"][k]=prior
+            save(); continue
         path.parent.mkdir(parents=True, exist_ok=True)
         row = {"status":"searching","declaration":decl,"module":mod,"statement_sha256":task["statement_sha256"],"fixture":bool(task.get("fixture")),"attempts":[]}
         state["tasks"][k] = row; save()
