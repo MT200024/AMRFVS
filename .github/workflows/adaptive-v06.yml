@@ -1,0 +1,69 @@
+name: AMRFVS v0.6 adaptive mathematical acceptance
+on:
+  push:
+    branches: [development-v0.6]
+    paths:
+      - 'amrfvs/**'
+      - 'tests/**'
+      - '.github/workflows/adaptive-v06.yml'
+permissions:
+  contents: read
+concurrency:
+  group: amrfvs-v06-acceptance
+  cancel-in-progress: false
+jobs:
+  adaptive:
+    if: github.repository == 'MT200024/AMRFVS' && github.ref == 'refs/heads/development-v0.6'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: engine
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 0234242985fae4f234cd25b7df2abee9671dd799
+          path: appell
+          persist-credentials: false
+      - name: Test adaptive engine
+        working-directory: engine
+        run: python3 -m unittest discover -s tests -v
+      - name: Install pinned Lean
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 2 https://github.com/leanprover/elan/releases/download/v4.4.0/elan-x86_64-unknown-linux-gnu.tar.gz -o "$RUNNER_TEMP/elan.tar.gz"
+          tar xzf "$RUNNER_TEMP/elan.tar.gz" -C "$RUNNER_TEMP"
+          "$RUNNER_TEMP/elan-init" -y --default-toolchain none --no-modify-path
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Rebuild frozen Appell baseline
+        working-directory: appell/projects/appell-finite-fields
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          lake update > evidence/lake-update.log 2>&1
+          lake exe cache get > evidence/cache.log 2>&1
+          python3 campaign.py
+      - name: Generate diagnostic-driven repair from original failed proof
+        working-directory: appell/projects/appell-finite-fields
+        run: |
+          set -euo pipefail
+          cp "$GITHUB_WORKSPACE/engine/amrfvs/adaptive.py" .
+          cp "$GITHUB_WORKSPACE/engine/amrfvs/autonomous.py" .
+          python3 "$GITHUB_WORKSPACE/engine/amrfvs/v06_acceptance.py"
+          python3 autonomous.py evidence/v06-manifest.json evidence/campaign-state.json queue.json evidence
+          python3 - <<'PY'
+          import json
+          d=json.load(open("evidence/autonomous-state.json"))
+          row=d["tasks"]["general-greene-mccarthy"]
+          assert d["combined_audit"]=="passed"
+          assert row["status"]=="strict_pass"
+          assert any(x["strategy"].startswith("defer-forward-rewrite") and x["status"]=="strict_pass" for x in row["attempts"])
+          print("Actual diagnostic-driven Greene-McCarthy repair accepted.")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: adaptive-v06-acceptance-evidence
+          path: appell/projects/appell-finite-fields/evidence/
+          retention-days: 14

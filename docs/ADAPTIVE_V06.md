@@ -1,0 +1,7 @@
+# AMRFVS v0.6 adaptive mathematical reasoning pilot
+
+The v0.6 engine generates candidate repairs from actual diagnostics. For a failed backward rewrite in a calc proof, it recognizes a narrow proof shape, defers the equality until the factors are exposed and tries forward rewriting with algebraic normalization. It can search the currently strictly audited local theorem index, apply a relevant lemma, and discharge resulting subgoals using Mathlib tactics. It stops on strict audit rejection or timeout, deduplicates proof bodies and retains the existing strict axiom policy. It does not execute external AI responses or modify statement headers.
+
+The acceptance test replays the original failed general Greene–McCarthy argument against the frozen 51-declaration Appell baseline. The pilot is read-only and does not promote duplicate mathematics or update the live manuscript count. Only the verified code may subsequently be installed in live research projects. Existing v0.5 dependency scheduling continues independent reviewed tasks even when one target fails.
+
+Limitations: decomposition is local proof/subgoal decomposition using audited lemmas, not automatic discovery of arbitrary new manuscript lemmas. Search covers the local audited index and Lean/Mathlib exact search, not a global external repository crawler. Existing optional Gemini/OpenRouter adapters remain disabled when credentials or free-tier attestation are missing; no new provider calls are made by this pilot. No manuscript certificate is inferred from a successful repair.

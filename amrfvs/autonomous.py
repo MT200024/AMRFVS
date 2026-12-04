@@ -12,6 +12,10 @@ import re
 import subprocess
 import sys
 from collections import Counter, deque
+try:
+    from .adaptive import candidates as adaptive_candidates, verified_index, classify
+except ImportError:
+    from adaptive import candidates as adaptive_candidates, verified_index, classify
 
 ALLOWED_AXIOMS = frozenset({"propext", "Classical.choice", "Quot.sound"})
 IDENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
@@ -66,6 +70,12 @@ def validate(manifest):
 
 def diagnostic_kind(log):
     lo = log.lower()
+    if "strict audit rejected" in lo:
+        return "audit_rejected"
+    if "amrfvs timeout" in lo:
+        return "timeout"
+    if "rewrite" in lo and "did not find an occurrence" in lo:
+        return "rewrite_no_match"
     if "mod_cast has type" in lo or "mod_cast" in lo and "expected" in lo:
         return "cast_mismatch"
     if "unknown identifier" in lo or "unknown constant" in lo:
@@ -80,12 +90,17 @@ def diagnostic_kind(log):
         return "timeout"
     return "other"
 
-def repair_candidates(task, body, diagnostic):
+def repair_candidates(task, body, diagnostic, index=()):
     """Generate a new tactic body, not a changed proposition."""
+    if diagnostic_kind(diagnostic) in {"timeout","audit_rejected"}:
+        return
     if diagnostic_kind(diagnostic) == "cast_mismatch":
         for name in task.get("unfold", []):
             if re.search(r"\b" + re.escape(name) + r"\b", diagnostic) and "unfold " + name not in body:
                 yield ("diagnostic-unfold-" + name, "  unfold " + name + "\n" + body)
+    if task.get("adaptive", False):
+        yield from adaptive_candidates(task, body, diagnostic, index)
+        return
     # Local search only; use approved, reviewed alternative bodies from the task.
     # Unknown declarations and missing infrastructure are not silently assumed.
     if diagnostic_kind(diagnostic) in {"unsolved_goals", "type_mismatch", "unknown_identifier", "missing_instance"}:
@@ -150,7 +165,7 @@ def replay(modules, names, evidence, tag, execute=run_command):
     atomic_json(evidence / (tag + "-axioms.json"), {"status": "passed", "axioms": rows})
     return rows
 
-def choose_attempts(task, verify, max_attempts, history=None):
+def choose_attempts(task, verify, max_attempts, history=None, index=()):
     """Try local alternatives, insert new diagnostic-driven tactics, deduplicate attempts."""
     attempts = list(history or [])
     tried = {x["body_sha256"] for x in attempts}
@@ -168,7 +183,10 @@ def choose_attempts(task, verify, max_attempts, history=None):
         attempts.append(row)
         if ok:
             return body, attempts
-        for entry in reversed(list(repair_candidates(task, body, diagnostic))):
+        if diagnostic_kind(diagnostic) in {"audit_rejected","timeout"}:
+            break
+        generated=list(repair_candidates(task, body, diagnostic, index))
+        for entry in reversed(generated):
             candidates.appendleft(entry)
     return None, attempts
 
@@ -185,10 +203,13 @@ def run(manifest_path, baseline_path, queue_path, evidence_path):
         raise SystemExit("baseline audit not complete; no new proof promotion")
     if set(base_names) & {t["declaration"] for t in tasks}:
         raise SystemExit("candidate redeclares existing audited declaration")
+    index_path = evidence / "combined-audit.json"
+    index = verified_index(Path("."), base_queue, json.loads(index_path.read_text())) if index_path.is_file() else []
+    atomic_json(evidence / "verified-library-index.json", {"schema":1,"entries":[{"name":x["name"],"module":x["module"]} for x in index]})
     previous_path = Path(".amrfvs/autonomous-state.json")
     previous = json.loads(previous_path.read_text()) if previous_path.is_file() else {}
     manifest_hash = sha(json.dumps(manifest,sort_keys=True))
-    state = {"schema": 1, "manifest_sha256":manifest_hash, "engine": "0.4-local-pilot", "source_revision": os.getenv("GITHUB_SHA","local"),
+    state = {"schema": 1, "manifest_sha256":manifest_hash, "engine": "0.6-adaptive-local", "source_revision": os.getenv("GITHUB_SHA","local"),
              "run_id": os.getenv("GITHUB_RUN_ID","local"), "tasks": {}, "combined_audit": "pending",
              "provider_calls": 0, "authorized_additional_spend_usd": 0, "manuscript_certified_count": 0}
     def save():
@@ -231,7 +252,7 @@ def run(manifest_path, baseline_path, queue_path, evidence_path):
                 return False, log
             rows = replay([mod],[decl],evidence,tag)
             return (rows is not None, "" if rows is not None else "strict audit rejected")
-        body, attempts = choose_attempts(task,verify,manifest["max_attempts"])
+        body, attempts = choose_attempts(task,verify,manifest["max_attempts"],index=index)
         row["attempts"] = attempts
         if body is None:
             row["status"] = "strategies_exhausted"
@@ -253,7 +274,7 @@ def run(manifest_path, baseline_path, queue_path, evidence_path):
     state["queued_declarations"] = len(base_names)+sum(not t.get("fixture",False) for t in tasks)
     state["regression_fixtures_passed"] = fixture_count if combined is not None else 0
     state["automatic_repairs_accepted"] = sum(
-        any(a["strategy"].startswith("diagnostic-") and a["status"]=="strict_pass" for a in state["tasks"][t["id"]]["attempts"])
+        any(a["strategy"].startswith(("diagnostic-","defer-forward-","goal-normalization","decompose-","goal-directed-")) and a["status"]=="strict_pass" for a in state["tasks"][t["id"]]["attempts"])
         for t in accepted) if combined is not None else 0
     state["task_counts"] = dict(Counter(t["status"] for t in state["tasks"].values()))
     state["handoff"] = {"status":"needs_new_reviewed_obligations" if len(accepted)==len(tasks) else "strategies_exhausted_or_blocked",
