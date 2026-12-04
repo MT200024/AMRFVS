@@ -66,6 +66,8 @@ def validate(manifest):
 
 def diagnostic_kind(log):
     lo = log.lower()
+    if "rewrite" in lo and "did not find an occurrence" in lo:
+        return "rewrite_no_match"
     if "mod_cast has type" in lo or "mod_cast" in lo and "expected" in lo:
         return "cast_mismatch"
     if "unknown identifier" in lo or "unknown constant" in lo:

@@ -36,6 +36,10 @@ def validate_plan(plan):
     for t in plan["tasks"]:
         if t["id"] in seen or not set(t["depends"])<=seen:
             raise ValueError("duplicate or forward dependency")
+        if t.get("repair_of"):
+            original=next((x for x in plan["tasks"] if x["id"]==t["repair_of"] and x["id"] in seen),None)
+            if original is None or any(original[k]!=t[k] for k in ("statement","statement_sha256","module","declaration","depends")) or original["strategies"]==t["strategies"]:
+                raise ValueError("repair must preserve the exact original statement and use a different proof strategy")
         if digest(t["statement"])!=t["statement_sha256"]:
             raise ValueError("statement hash mismatch")
         seen.add(t["id"])
@@ -48,7 +52,7 @@ def select(plan,state):
     tried=set(state.get("tasks",{}))
     if state.get("campaigns_completed",0)>=plan["max_campaigns"]:
         return []
-    return [t for t in expand(plan)["tasks"] if t["id"] not in tried and set(t["depends"])<=accepted][:plan["batch_size"]]
+    return [t for t in expand(plan)["tasks"] if t["id"] not in tried and set(t["depends"])<=accepted and (not t.get("repair_of") or state.get("tasks",{}).get(t["repair_of"],{}).get("status")=="strategies_exhausted") and not any(v.get("status")=="strict_pass" and v.get("declaration")==t.get("declaration") for v in state.get("tasks",{}).values() if t.get("declaration"))][:plan["batch_size"]]
 def initial(plan):
     return {"schema":1,"project":plan["project"],"plan_sha256":digest(json.dumps(plan,sort_keys=True)),
             "campaigns_completed":0,"tasks":{},"history":[],"handoff":{"status":"ready"}}
@@ -56,7 +60,7 @@ def checked_state(plan,path):
     s=read(path) if Path(path).exists() else initial(plan)
     if s["plan_sha256"]!=digest(json.dumps(plan,sort_keys=True)):
         prior=plan.get("previous_plan")
-        if not prior or s["plan_sha256"]!=digest(json.dumps(prior,sort_keys=True)) or plan["tasks"]!=prior["tasks"]:
+        if not prior or s["plan_sha256"]!=digest(json.dumps(prior,sort_keys=True)) or plan["tasks"]!=prior["tasks"] or plan.get("expansion_recipes",[])[:len(prior.get("expansion_recipes",[]))]!=prior.get("expansion_recipes",[]):
             raise ValueError("plan revision changed; explicit migration required")
         s["previous_plan_sha256"]=s["plan_sha256"]
         s["plan_sha256"]=digest(json.dumps(plan,sort_keys=True))
@@ -74,7 +78,7 @@ def prepare(plan_path,state_path,manifest_path):
     tasks=[]
     for t in batch:
         x=dict(t); x["depends"]=[d for d in t["depends"] if d in ids]
-        x.pop("manuscript_ids",None); x.pop("public_prompt",None)
+        x.pop("manuscript_ids",None); x.pop("public_prompt",None); x.pop("repair_of",None)
         tasks.append(x)
     manifest={"schema":1,"external_provider_calls":False,"additional_spend_usd":0,
               "max_attempts":4,"tasks":tasks}
