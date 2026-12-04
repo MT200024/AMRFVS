@@ -36,8 +36,8 @@ def run_agents(task,strategies,agents=(),allow_public=False):
                     r=dict(r,strategy=None,status=status if status.startswith("skipped_") or status in {"provider_error","unusable_response"} else "unusable_or_skipped")
                 return dict(r,agent=name)
             except Exception:return {"agent":name,"status":"unavailable","strategy":None}
-        with ThreadPoolExecutor(max_workers=2) as pool:
-            receipts=list(pool.map(ask,list(agents)[:2]))
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            receipts=list(pool.map(ask,list(agents)[:3]))
         order=[r["strategy"] for r in receipts if r.get("strategy") in strategies and r.get("status")=="accepted_strategy"]
     else:
         receipts=[{"agent":name,"status":"skipped_privacy","calls":0} for name,_ in agents]
