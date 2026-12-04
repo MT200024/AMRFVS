@@ -24,7 +24,8 @@
         "number theory",
         "algebra",
         "geometry"
-      ]
+      ],
+      "package_name": "mathlib"
     },
     {
       "id": "mathlib-436",
@@ -41,7 +42,8 @@
         "number theory",
         "scheme",
         "cohomology"
-      ]
+      ],
+      "package_name": "mathlib"
     },
     {
       "id": "stacks",
@@ -64,7 +66,8 @@
         "smoothness",
         "properness",
         "integrality"
-      ]
+      ],
+      "package_name": "Stacks"
     },
     {
       "id": "mordell",
@@ -87,7 +90,8 @@
         "abelian",
         "height",
         "Mordell Weil"
-      ]
+      ],
+      "package_name": "Mordell"
     },
     {
       "id": "flt",
@@ -105,7 +109,8 @@
         "number field",
         "representation",
         "local field"
-      ]
+      ],
+      "package_name": "FLT"
     }
   ]
 }

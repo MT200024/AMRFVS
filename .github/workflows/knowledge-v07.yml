@@ -1,0 +1,87 @@
+name: AMRFVS v0.7 knowledge integration acceptance
+on:
+  push:
+    branches: [development-v0.7]
+    paths:
+      - 'amrfvs/**'
+      - 'config/mathematical-repositories.json'
+      - 'tests/**'
+      - '.github/workflows/knowledge-v07.yml'
+permissions:
+  contents: read
+concurrency:
+  group: amrfvs-v07-acceptance
+  cancel-in-progress: false
+jobs:
+  knowledge:
+    if: github.repository == 'MT200024/AMRFVS' && github.ref == 'refs/heads/development-v0.7'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: engine
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: d1c8c41c3e8233e467679e8ac54d90f07bfece26
+          path: appell
+          persist-credentials: false
+      - name: Regression tests
+        working-directory: engine
+        run: python3 -m unittest discover -s tests -v
+      - name: Install pinned Lean
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 2 https://github.com/leanprover/elan/releases/download/v4.4.0/elan-x86_64-unknown-linux-gnu.tar.gz -o "$RUNNER_TEMP/elan.tar.gz"
+          tar xzf "$RUNNER_TEMP/elan.tar.gz" -C "$RUNNER_TEMP"
+          "$RUNNER_TEMP/elan-init" -y --default-toolchain none --no-modify-path
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Resolve only Appell's pinned Mathlib
+        working-directory: appell/projects/appell-finite-fields
+        run: |
+          set -euo pipefail
+          lake update
+          lake exe cache get
+      - name: Discover audit and reuse a public Mathlib theorem
+        working-directory: engine
+        run: |
+          python3 -m amrfvs.v07_acceptance config/mathematical-repositories.json "$GITHUB_WORKSPACE/appell/projects/appell-finite-fields" "$RUNNER_TEMP/knowledge-evidence"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v07-knowledge-evidence
+          path: ${{ runner.temp }}/knowledge-evidence
+          retention-days: 14
+  providers:
+    if: github.repository == 'MT200024/AMRFVS' && github.ref == 'refs/heads/development-v0.7'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Guarded independent strategy-selection test (public fixture only)
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          AMRFVS_GEMINI_FREE_ONLY: ${{ vars.AMRFVS_GEMINI_FREE_ONLY }}
+          AMRFVS_GEMINI_FREE_MODEL: ${{ vars.AMRFVS_GEMINI_FREE_MODEL }}
+          AMRFVS_OPENROUTER_FREE_MODEL: ${{ vars.AMRFVS_OPENROUTER_FREE_MODEL }}
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          from amrfvs.multi_agent_engine import strategy_pool,run_agents
+          from amrfvs.provider_manager import gemini,openrouter
+          t={"statement":"theorem demo (n : Nat) : n + 0 = n := by","imports":["Mathlib"],"strategies":["  exact Nat.add_zero n"],"public_reviewed":True}
+          result=run_agents(t,strategy_pool(t),[("gemini",gemini),("openrouter",openrouter)],allow_public=True)
+          p=Path("provider-receipts.json")
+          p.write_text(json.dumps(result["provider_receipts"],indent=2))
+          print(p.read_text())
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v07-public-provider-receipts
+          path: provider-receipts.json
+          retention-days: 14

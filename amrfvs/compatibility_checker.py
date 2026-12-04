@@ -16,3 +16,6 @@ def compatibility(repo,environment):
         if repo[k]!=environment.get(k):reasons.append(k+"_mismatch")
     return {"repository":repo["id"],"status":"search_only" if reasons else "compatible_candidate",
             "reasons":reasons,"audit_required":True}
+
+def installed_pin(repo,environment):
+    return environment.get("libraries",{}).get(repo["package_name"])==repo["revision"]
