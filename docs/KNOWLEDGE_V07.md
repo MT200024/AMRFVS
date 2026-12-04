@@ -14,3 +14,6 @@ Local strategies are generated from reviewed task bodies, proof-search tactics a
 
 ## Acceptance
 The isolated read-only test searches the exact Appell Mathlib checkout, discovers gaussSum_one_left, audits it, then uses it in a public fixture checked by Lean and strict axiom replay. This fixture cannot increase manuscript or live research counts. Separate guarded provider test outputs only provider status receipts. v0.6 remains the validated default until v0.7 acceptance and integration pass. The normal live research controller is not yet routed through this pilot, and external Stacks/Mordell/FLT modules have not been compiled by this test. Full autonomous theorem discovery, remote indexing, LeanSearch/Loogle API integration, source-specific semantic fidelity and unrestricted independent AI proof synthesis remain future work.
+
+## Remote theorem search
+`python -m amrfvs.remote_search finite-trace` queries LeanSearch and Loogle using reviewed public descriptions of standard mathematical facts. Only conventional declaration names are retained. No unpublished manuscript, goal, error diagnostic, raw proof code or credentials are transmitted. A response is never accepted without local compatibility and strict replay.
