@@ -7,6 +7,10 @@ from decimal import Decimal
 from pathlib import Path
 PUBLIC_PROMPT="Public Lean exercise: for a field F, show the cast of its nonzero finite cardinality into complex numbers is nonzero. Choose a strategy: UNFOLD_CAST, EXACT_SEARCH, SIMP. Reply with one label only."
 OPTIONS={"UNFOLD_CAST","EXACT_SEARCH","SIMP"}
+INKLING_MODEL="thinkingmachines/inkling-2-small:free"
+INKLING_LABELS=("REVIEWED_1","EXACT_SEARCH","LOCAL_DECOMPOSITION","ALGEBRAIC_NORMALIZATION")
+INKLING_PROMPT=("Public reviewed Lean exercise. Select one strategy label. Reply with the label only.\n"
+                "theorem demo (n : Nat) : n + 0 = n := by\n"+json.dumps(list(INKLING_LABELS)))
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self,*args,**kwargs):
         raise ValueError("redirect refused")
@@ -56,15 +60,31 @@ def provider_failure(stage,exc,model=None):
     return out
 
 def openrouter(prompt=PUBLIC_PROMPT, options=OPTIONS):
-    key=os.getenv("OPENROUTER_API_KEY","")
     model=os.getenv("AMRFVS_OPENROUTER_FREE_MODEL","")
+    # Thinking Machines has separate data-use terms. Never select it implicitly.
+    if model.lower().startswith("thinkingmachines/"):
+        return {"status":"skipped_use_dedicated_inkling_adapter","calls":0}
+    return _openrouter(prompt,options,model)
+
+def inkling(prompt=INKLING_PROMPT, options=INKLING_LABELS):
+    # Phase 1: exact synthetic fixture only, even if another caller claims a task is public.
+    if os.getenv("AMRFVS_INKLING_TERMS_ACCEPTED")!="true":
+        return {"status":"skipped_inkling_terms_not_attested","calls":0,"model":INKLING_MODEL}
+    if os.getenv("AMRFVS_OPENROUTER_FREE_ACCOUNT")!="true":
+        return {"status":"skipped_free_account_not_attested","calls":0,"model":INKLING_MODEL}
+    if prompt!=INKLING_PROMPT or tuple(options)!=INKLING_LABELS:
+        return {"status":"skipped_privacy","calls":0,"model":INKLING_MODEL}
+    return _openrouter(INKLING_PROMPT,INKLING_LABELS,INKLING_MODEL,max_tokens=1024)
+
+def _openrouter(prompt,options,model,max_tokens=16):
+    key=os.getenv("OPENROUTER_API_KEY","")
     if not key:return {"status":"skipped_missing_key","calls":0}
     # The catalog is metadata only. No inference before zero-price validation.
     try:
         catalog=request("https://openrouter.ai/api/v1/models")
         if not isinstance(catalog.get("data"),list):raise TypeError("invalid catalog")
         if not model:
-            eligible=sorted(x["id"] for x in catalog["data"] if isinstance(x,dict) and isinstance(x.get("id"),str) and free_model(x["id"],catalog))
+            eligible=sorted(x["id"] for x in catalog["data"] if isinstance(x,dict) and isinstance(x.get("id"),str) and not x["id"].lower().startswith("thinkingmachines/") and free_model(x["id"],catalog))
             model=next((m for m in eligible if "reason" in m.lower()),eligible[0] if eligible else "")
         if not free_model(model,catalog):return {"status":"skipped_price_or_model_not_verified","calls":0}
     except Exception as exc:
@@ -73,7 +93,7 @@ def openrouter(prompt=PUBLIC_PROMPT, options=OPTIONS):
     try:
         data=request("https://openrouter.ai/api/v1/chat/completions",key,{
             "model":model,"messages":[{"role":"user","content":prompt}],
-            "max_tokens":16,"provider":{"allow_fallbacks":False,"max_price":{"prompt":0,"completion":0,"request":0,"image":0}}})
+            "max_tokens":max_tokens,"provider":{"allow_fallbacks":False,"max_price":{"prompt":0,"completion":0,"request":0,"image":0}}})
     except Exception as exc:
         return provider_failure("inference",exc,model)
     try:
