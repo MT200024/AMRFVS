@@ -102,12 +102,19 @@ def _openrouter(prompt,options,model,max_tokens=OUTPUT_LIMIT):
     if not key:return {"status":"skipped_missing_key","calls":0}
     # The catalog is metadata only. No inference before zero-price validation.
     try:
-        catalog=request("https://openrouter.ai/api/v1/models")
+        # The special Inkling research route may be account-specific. Ask for
+        # the authenticated catalog only for this explicitly authorized model.
+        catalog=(request("https://openrouter.ai/api/v1/models",key)
+                 if model==INKLING_MODEL else request("https://openrouter.ai/api/v1/models"))
         if not isinstance(catalog.get("data"),list):raise TypeError("invalid catalog")
         if not model:
             eligible=sorted(x["id"] for x in catalog["data"] if isinstance(x,dict) and isinstance(x.get("id"),str) and not x["id"].lower().startswith("thinkingmachines/") and free_model(x["id"],catalog))
             model=PREFERRED_OPENROUTER_MODEL if PREFERRED_OPENROUTER_MODEL in eligible else next((m for m in eligible if "reason" in m.lower()),eligible[0] if eligible else "")
-        if not free_model(model,catalog):return {"status":"skipped_price_or_model_not_verified","calls":0}
+        if not free_model(model,catalog):
+            present=any(isinstance(x,dict) and x.get("id")==model for x in catalog["data"])
+            return {"status":"skipped_price_or_model_not_verified","calls":0,
+                    "category":"price_not_zero_or_invalid" if present else "exact_free_model_not_listed",
+                    **({"model":model} if model else {})}
     except Exception as exc:
         return provider_failure("catalog",exc)
     # Explicitly free model and no paid fallback. One inference attempt only.
@@ -134,8 +141,8 @@ def gemini(prompt=PUBLIC_PROMPT, options=OPTIONS):
     if not key or not re.fullmatch(r"gemini-[A-Za-z0-9.-]+",model):return {"status":"skipped_missing_configuration","calls":0}
     url="https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent"
     try:
-        req=urllib.request.Request(url,data=json.dumps({"contents":[{"parts":[{"text":prompt}]}],"generationConfig":{"maxOutputTokens":OUTPUT_LIMIT}}).encode(),headers={"Content-Type":"application/json","x-goog-api-key":key})
-        with urllib.request.build_opener(NoRedirect()).open(req,timeout=30) as response:
+        req=urllib.request.Request(url,data=json.dumps({"contents":[{"parts":[{"text":prompt}]}],"generationConfig":{"maxOutputTokens":OUTPUT_LIMIT,**({"thinkingConfig":{"thinkingLevel":"LOW","includeThoughts":False}} if model=="gemini-3.8-flash" else {})}}).encode(),headers={"Content-Type":"application/json","x-goog-api-key":key})
+        with urllib.request.build_opener(NoRedirect()).open(req,timeout=120) as response:
             raw=response.read(1000001)
             if len(raw)>1000000:raise OverflowError("response size limit")
             data=json.loads(raw)
