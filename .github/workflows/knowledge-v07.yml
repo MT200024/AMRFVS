@@ -54,7 +54,8 @@ jobs:
           path: ${{ runner.temp }}/knowledge-evidence
           retention-days: 14
   providers:
-    if: github.repository == 'MT200024/AMRFVS' && github.ref == 'refs/heads/development-v0.7'
+    if: github.repository == 'MT200024/AMRFVS' && github.ref == 'refs/heads/development-v0.7' && vars.AMRFVS_FREE_REASONING_ENABLED == 'true'
+    environment: ai-reasoning
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -63,6 +64,8 @@ jobs:
           persist-credentials: false
       - name: Guarded independent strategy-selection test (public fixture only)
         env:
+          AMRFVS_GEMINI_FREE_ACCOUNT: ${{ vars.AMRFVS_GEMINI_FREE_ACCOUNT }}
+          AMRFVS_OPENROUTER_FREE_ACCOUNT: ${{ vars.AMRFVS_OPENROUTER_FREE_ACCOUNT }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           AMRFVS_GEMINI_FREE_ONLY: ${{ vars.AMRFVS_GEMINI_FREE_ONLY }}
@@ -70,12 +73,25 @@ jobs:
           AMRFVS_OPENROUTER_FREE_MODEL: ${{ vars.AMRFVS_OPENROUTER_FREE_MODEL }}
         run: |
           python3 - <<'PY'
-          import json
+          import json, os
           from pathlib import Path
           from amrfvs.multi_agent_engine import strategy_pool,run_agents
           from amrfvs.provider_manager import gemini,openrouter
           t={"statement":"theorem demo (n : Nat) : n + 0 = n := by","imports":["Mathlib"],"strategies":["  exact Nat.add_zero n"],"public_reviewed":True}
-          result=run_agents(t,strategy_pool(t),[("gemini",gemini),("openrouter",openrouter)],allow_public=True)
+          def guarded(name, fn):
+              def call(prompt, labels):
+                  if os.getenv("AMRFVS_"+name.upper()+"_FREE_ACCOUNT")!="true":
+                      return {"status":"skipped_free_account_not_attested","calls":0}
+                  return fn(prompt, labels)
+              return call
+          print(json.dumps({"environment":"ai-reasoning",
+              "gemini_key_present":bool(os.getenv("GEMINI_API_KEY")),
+              "openrouter_key_present":bool(os.getenv("OPENROUTER_API_KEY")),
+              "gemini_free_account_attested":os.getenv("AMRFVS_GEMINI_FREE_ACCOUNT")=="true",
+              "openrouter_free_account_attested":os.getenv("AMRFVS_OPENROUTER_FREE_ACCOUNT")=="true",
+              "gemini_billing_disabled_attested":os.getenv("AMRFVS_GEMINI_FREE_ONLY")=="true",
+              "gemini_model_configured":bool(os.getenv("AMRFVS_GEMINI_FREE_MODEL"))}))
+          result=run_agents(t,strategy_pool(t),[("gemini",guarded("gemini",gemini)),("openrouter",guarded("openrouter",openrouter))],allow_public=True)
           p=Path("provider-receipts.json")
           p.write_text(json.dumps(result["provider_receipts"],indent=2))
           print(p.read_text())
