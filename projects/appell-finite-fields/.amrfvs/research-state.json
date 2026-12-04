@@ -1,16 +1,11 @@
 {
-  "campaigns_completed": 10,
+  "campaigns_completed": 11,
   "handoff": {
     "automatic_dispatch": true,
     "next_tasks": [
-      "character-orthogonality",
-      "prop31-pfaff",
-      "prop31-connection"
+      "prop31-cancellation"
     ],
     "remaining_unattempted": [
-      "character-orthogonality",
-      "prop31-pfaff",
-      "prop31-connection",
       "prop31-cancellation"
     ],
     "status": "ready"
@@ -104,18 +99,28 @@
       ],
       "source_revision": "508ac2d1078533e56cfe1be62c21fb7d3baf3a84",
       "strict_pass": 2
+    },
+    {
+      "run_id": "47305040424",
+      "selected": [
+        "character-orthogonality",
+        "prop31-pfaff",
+        "prop31-connection"
+      ],
+      "source_revision": "6365182429ac45e48f0a05a1d674030dd528fa34",
+      "strict_pass": 0
     }
   ],
   "manuscript_certified_count": 0,
   "plan_sha256": "23cc4451f166452c2b9a78c25e9f5a7b505179c9de27f6b946b7ef6c9efe15fc",
   "previous_plan_sha256": "bf0416c50e32458bff13f8b1f876e44ffcb9f26082fda9c543f636dc39fb747d",
   "project": "appell-finite-fields",
-  "run_id": "47303884898",
+  "run_id": "47305040424",
   "schema": 1,
-  "source_revision": "508ac2d1078533e56cfe1be62c21fb7d3baf3a84",
+  "source_revision": "6365182429ac45e48f0a05a1d674030dd528fa34",
   "strictly_audited_declarations": 57,
   "task_counts": {
-    "strategies_exhausted": 1,
+    "strategies_exhausted": 4,
     "strict_pass": 18
   },
   "tasks": {
@@ -182,6 +187,45 @@
       "module": "AppellFF.AutoCharNonzero",
       "statement_sha256": "eb8d63aeb92673e582d42200c2931a91ae261bd0340c8e958f7adf20a83fe3f3",
       "status": "strict_pass"
+    },
+    "character-orthogonality": {
+      "attempts": [
+        {
+          "body_sha256": "462d44ddfe9ef1593bf2b61b406bbd57bad112ebf0a8f9beaca73b08e373917b",
+          "diagnostic_kind": "missing_instance",
+          "status": "failed",
+          "strategy": "reviewed-strategy-1"
+        },
+        {
+          "body_sha256": "f79c066ec7d4fed99e879d0b2f045633f91ac5772b4b0a8a306e808a882bfb1f",
+          "diagnostic_kind": "missing_instance",
+          "status": "failed",
+          "strategy": "decompose-using-AppellFF.character_cardinality_complex"
+        },
+        {
+          "body_sha256": "f4a9c982d41e957b6481cac28073347bcfaca2483fd55111bc1b669818ff8c63",
+          "diagnostic_kind": "missing_instance",
+          "status": "failed",
+          "strategy": "decompose-using-MulChar.sum_eq_zero_of_ne_one"
+        },
+        {
+          "body_sha256": "6da6feb673643cb5e2697efb05711db62dbe7f61eb1e1ae3b0d41c8d26ab73f2",
+          "diagnostic_kind": "missing_instance",
+          "status": "failed",
+          "strategy": "goal-directed-mathlib-search"
+        },
+        {
+          "body_sha256": "9563a4b0b0e0e2c51272d99f4ea551bc0088c40d91ebfbc5ac74a40f77aba441",
+          "diagnostic_kind": "missing_instance",
+          "status": "failed",
+          "strategy": "knowledge-AUDITED_LEMMA_1"
+        }
+      ],
+      "declaration": "AppellFF.character_orthogonality",
+      "fixture": false,
+      "module": "AppellFF.AutoCharOrthogonality",
+      "statement_sha256": "f3bbe160816566dc29a5f8cf2514d2cd423910dbb9cdf042aa38374a20d058bb",
+      "status": "strategies_exhausted"
     },
     "character-sign-inverse": {
       "accepted_source_sha256": "165e58907d4f633450c4b35bfe42b1dbd1d8918f88386f51fd8e78544741ee48",
@@ -333,6 +377,72 @@
       "module": "AppellFF.AutoPrimeTraceFormula",
       "statement_sha256": "79b2317068fb903922dfb5a5b26e18cdcf77b8f6ab1f064a602659b14c9f8c85",
       "status": "strict_pass"
+    },
+    "prop31-connection": {
+      "attempts": [
+        {
+          "body_sha256": "b5929f70fa9ba9365b12e4ce01dccab8d393413ecd8a07b1e8e672d7f5f4d399",
+          "diagnostic_kind": "unsolved_goals",
+          "status": "failed",
+          "strategy": "reviewed-strategy-1"
+        },
+        {
+          "body_sha256": "aed9f7cc64fceec211412f929ead27ebf12fdac259997a84f9ccab78c22ee2aa",
+          "diagnostic_kind": "unsolved_goals",
+          "status": "failed",
+          "strategy": "decompose-using-AppellFF.mcCarthy2_greene_comparison"
+        },
+        {
+          "body_sha256": "a1af9a698c1236035c4b60693916b179a50e19609c66bca5074469d42af22fe0",
+          "diagnostic_kind": "unsolved_goals",
+          "status": "failed",
+          "strategy": "decompose-local-goals"
+        },
+        {
+          "body_sha256": "6da6feb673643cb5e2697efb05711db62dbe7f61eb1e1ae3b0d41c8d26ab73f2",
+          "diagnostic_kind": "unsolved_goals",
+          "status": "failed",
+          "strategy": "goal-directed-mathlib-search"
+        }
+      ],
+      "declaration": "AppellFF.manuscript_prop_3_1_ii",
+      "fixture": false,
+      "module": "AppellFF.AutoProp31Connection",
+      "statement_sha256": "4fc36f7b1917980dd04568d56b8d06d06cf41b1a6049033bc1d26ab9cac39ad8",
+      "status": "strategies_exhausted"
+    },
+    "prop31-pfaff": {
+      "attempts": [
+        {
+          "body_sha256": "44aff04a335d9862119c38bf43d30fbd86c2b001e71d9c9fd06689cfb81ec98c",
+          "diagnostic_kind": "unsolved_goals",
+          "status": "failed",
+          "strategy": "reviewed-strategy-1"
+        },
+        {
+          "body_sha256": "aed9f7cc64fceec211412f929ead27ebf12fdac259997a84f9ccab78c22ee2aa",
+          "diagnostic_kind": "unsolved_goals",
+          "status": "failed",
+          "strategy": "decompose-using-AppellFF.mcCarthy2_greene_comparison"
+        },
+        {
+          "body_sha256": "a1af9a698c1236035c4b60693916b179a50e19609c66bca5074469d42af22fe0",
+          "diagnostic_kind": "unsolved_goals",
+          "status": "failed",
+          "strategy": "decompose-local-goals"
+        },
+        {
+          "body_sha256": "6da6feb673643cb5e2697efb05711db62dbe7f61eb1e1ae3b0d41c8d26ab73f2",
+          "diagnostic_kind": "unsolved_goals",
+          "status": "failed",
+          "strategy": "goal-directed-mathlib-search"
+        }
+      ],
+      "declaration": "AppellFF.manuscript_prop_3_1_i",
+      "fixture": false,
+      "module": "AppellFF.AutoProp31Pfaff",
+      "statement_sha256": "c443a6df14906f5af803237908958478d7f81d60bedf2bed7b3e4ee8793992c0",
+      "status": "strategies_exhausted"
     },
     "rank-two-comparison": {
       "accepted_source_sha256": "dd87b07e4e75b47668339af1dfc15f5be5808569e87a9d20af139b0051a5a250",

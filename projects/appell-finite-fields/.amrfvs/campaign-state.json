@@ -6,17 +6,18 @@
   "handoff": {
     "automatic_dispatch": false,
     "reason": "No eligible untried strategy in this bounded manifest; no default-branch dispatch entry point authorized",
-    "status": "needs_new_reviewed_obligations"
+    "status": "strategies_exhausted_or_blocked"
   },
   "manuscript_certified_count": 0,
   "provider_calls": 0,
-  "queued_declarations": 57,
+  "queued_declarations": 60,
   "regression_fixtures_passed": 0,
-  "run_id": "47303884898",
+  "run_id": "47305040424",
   "schema": 1,
-  "source_revision": "508ac2d1078533e56cfe1be62c21fb7d3baf3a84",
+  "source_revision": "6365182429ac45e48f0a05a1d674030dd528fa34",
   "strictly_audited_declarations": 57,
   "task_counts": {
+    "strategies_exhausted": 3,
     "strict_pass": 29
   },
   "tasks": {
@@ -79,6 +80,12 @@
         "AppellFF.character_minus_one_nonzero"
       ],
       "status": "strict_pass"
+    },
+    "character-orthogonality": {
+      "names": [
+        "AppellFF.character_orthogonality"
+      ],
+      "status": "strategies_exhausted"
     },
     "character-sign-inverse": {
       "names": [
@@ -179,6 +186,18 @@
         "AppellFF.prime_field_trace_formula"
       ],
       "status": "strict_pass"
+    },
+    "prop31-connection": {
+      "names": [
+        "AppellFF.manuscript_prop_3_1_ii"
+      ],
+      "status": "strategies_exhausted"
+    },
+    "prop31-pfaff": {
+      "names": [
+        "AppellFF.manuscript_prop_3_1_i"
+      ],
+      "status": "strategies_exhausted"
     },
     "rank-two-comparison": {
       "names": [
