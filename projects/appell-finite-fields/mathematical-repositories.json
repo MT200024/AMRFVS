@@ -1,0 +1,116 @@
+{
+  "schema": 1,
+  "policy": {
+    "additional_spend_usd": 0,
+    "automatic_dependency_changes": false,
+    "source_search_only_until_audited": true
+  },
+  "repositories": [
+    {
+      "id": "mathlib-434",
+      "repository": "leanprover-community/mathlib4",
+      "revision": "5ed2965256430c3649e86755f9576b54eca72435",
+      "toolchain": "leanprover/lean4:v4.34.0",
+      "mathlib_revision": "5ed2965256430c3649e86755f9576b54eca72435",
+      "requires": {},
+      "roots": [
+        "Mathlib"
+      ],
+      "topics": [
+        "finite field",
+        "character",
+        "Gauss sum",
+        "Jacobi sum",
+        "number theory",
+        "algebra",
+        "geometry"
+      ],
+      "package_name": "mathlib"
+    },
+    {
+      "id": "mathlib-436",
+      "repository": "leanprover-community/mathlib4",
+      "revision": "6c9a0a07bbbce9b0205b16c83a17b8458f4bcdf9",
+      "toolchain": "leanprover/lean4:v4.36.0",
+      "mathlib_revision": "6c9a0a07bbbce9b0205b16c83a17b8458f4bcdf9",
+      "requires": {},
+      "roots": [
+        "Mathlib"
+      ],
+      "topics": [
+        "algebraic geometry",
+        "number theory",
+        "scheme",
+        "cohomology"
+      ],
+      "package_name": "mathlib"
+    },
+    {
+      "id": "stacks",
+      "repository": "AxiomMath/Stacks",
+      "revision": "ea58435651f8d008abd1b5ec5e534e75a56957bb",
+      "toolchain": "leanprover/lean4:v4.36.0",
+      "mathlib_revision": "6c9a0a07bbbce9b0205b16c83a17b8458f4bcdf9",
+      "requires": {
+        "mathlib-436": "6c9a0a07bbbce9b0205b16c83a17b8458f4bcdf9"
+      },
+      "roots": [
+        "StacksCore",
+        "StacksFrontier"
+      ],
+      "topics": [
+        "scheme",
+        "Picard",
+        "Jacobian",
+        "cohomology",
+        "smoothness",
+        "properness",
+        "integrality"
+      ],
+      "package_name": "Stacks"
+    },
+    {
+      "id": "mordell",
+      "repository": "AxiomMath/Mordell",
+      "revision": "5678849972bbad0fb58362c61b553f413a33c86a",
+      "toolchain": "leanprover/lean4:v4.36.0",
+      "mathlib_revision": "6c9a0a07bbbce9b0205b16c83a17b8458f4bcdf9",
+      "requires": {
+        "mathlib-436": "6c9a0a07bbbce9b0205b16c83a17b8458f4bcdf9",
+        "stacks": "ea58435651f8d008abd1b5ec5e534e75a56957bb"
+      },
+      "roots": [
+        "Mordell"
+      ],
+      "topics": [
+        "Jacobian",
+        "curve",
+        "Picard",
+        "genus",
+        "abelian",
+        "height",
+        "Mordell Weil"
+      ],
+      "package_name": "Mordell"
+    },
+    {
+      "id": "flt",
+      "repository": "ImperialCollegeLondon/FLT",
+      "revision": "9b206551518fab091d7c5170fece4e0f414646cc",
+      "toolchain": "leanprover/lean4:v4.36.0-rc1",
+      "mathlib_revision": "625d8914199bc567cca9b91f90e8e5afafa5ae51",
+      "requires": {},
+      "roots": [
+        "FLT"
+      ],
+      "topics": [
+        "Galois",
+        "modularity",
+        "number field",
+        "representation",
+        "local field"
+      ],
+      "package_name": "FLT"
+    }
+  ]
+}
