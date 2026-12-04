@@ -1,0 +1,51 @@
+name: AMRFVS v0.7 Appell research benchmark
+on:
+  push:
+    branches: [pilot/appell-v07-checkpoint]
+    paths:
+      - 'amrfvs/appell_v07_benchmark.py'
+      - '.github/workflows/appell-v07-benchmark.yml'
+permissions:
+  contents: read
+concurrency:
+  group: appell-v07-read-only-pilot
+  cancel-in-progress: false
+jobs:
+  benchmark:
+    if: github.repository == 'MT200024/AMRFVS'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: engine
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 2542fa55a5db9ab8da29cc42cd099a8bba7f0e5b
+          path: appell
+          persist-credentials: false
+      - name: Install pinned Lean
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 2 https://github.com/leanprover/elan/releases/download/v4.4.0/elan-x86_64-unknown-linux-gnu.tar.gz -o "$RUNNER_TEMP/elan.tar.gz"
+          tar xzf "$RUNNER_TEMP/elan.tar.gz" -C "$RUNNER_TEMP"
+          "$RUNNER_TEMP/elan-init" -y --default-toolchain none --no-modify-path
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Resolve only the pinned Appell Mathlib
+        working-directory: appell/projects/appell-finite-fields
+        run: |
+          set -euo pipefail
+          lake update
+          lake exe cache get
+          test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = 5ed2965256430c3649e86755f9576b54eca72435
+      - name: Replay baseline and try the frozen character orthogonality statement
+        working-directory: engine
+        run: |
+          python3 -m amrfvs.appell_v07_benchmark config/mathematical-repositories.json "$GITHUB_WORKSPACE/appell/projects/appell-finite-fields" "$RUNNER_TEMP/appell-benchmark"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: appell-v07-benchmark-evidence
+          path: ${{ runner.temp }}/appell-benchmark/
+          retention-days: 14
