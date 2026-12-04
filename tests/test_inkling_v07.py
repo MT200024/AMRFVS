@@ -34,6 +34,7 @@ class InklingTests(unittest.TestCase):
             self.assertFalse(payload["provider"]["allow_fallbacks"])
             self.assertTrue(all(v==0 for v in payload["provider"]["max_price"].values()))
             self.assertEqual(req.call_count,2)
+            self.assertEqual(req.call_args_list[0].args,("https://openrouter.ai/api/v1/models","fixture"))
 
     def test_paid_or_absent_model_not_called(self):
         for cat in [{"data":[]},{"data":[{"id":INKLING_MODEL,"pricing":{"prompt":"1","completion":"0"}}]}]:
@@ -58,3 +59,13 @@ class InklingTests(unittest.TestCase):
         self.assertEqual(result["provider_receipts"][2]["status"],"accepted_strategy")
         self.assertEqual(result["mathematical_certification"],"not assessed")
         self.assertEqual(result["candidates"][0]["body"],"  exact Nat.add_zero n")
+
+    def test_catalog_missing_and_nonzero_are_distinct(self):
+        for cat,category in [
+            ({"data":[]},"exact_free_model_not_listed"),
+            ({"data":[{"id":INKLING_MODEL,"pricing":{"prompt":"0","completion":"1"}}]},"price_not_zero_or_invalid")]:
+            with patch.dict("os.environ",ENV,clear=True),patch("amrfvs.provider_manager.request",return_value=cat) as req:
+                result=inkling()
+                self.assertEqual(result["category"],category)
+                self.assertEqual(result["calls"],0)
+                self.assertEqual(req.call_count,1)
