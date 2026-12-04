@@ -1,4 +1,5 @@
 """Local research registry. Evidence is tracked separately from mathematical claims."""
+from .release import default_release
 import hashlib
 import json
 import re
@@ -53,7 +54,7 @@ def register(root, project, title, manuscript):
     if digest(snapshot) != sha:
         snapshot.unlink()
         raise ValueError('Source changed during copying; retry.')
-    data = {'id': project, 'title': title, 'manuscript': {'original_name': source.name, 'snapshot': snapshot.relative_to(dest.parent).as_posix(), 'sha256': sha}, 'obligations': {}}
+    data = {'id': project, 'title': title, 'manuscript': {'original_name': source.name, 'snapshot': snapshot.relative_to(dest.parent).as_posix(), 'sha256': sha}, 'obligations': {}, 'engine_release': default_release()}
     save(dest, data)
     return data
 
@@ -99,5 +100,5 @@ def dashboard(root):
     for path in sorted(Path(root).glob('*/research.json')):
         data = load(root, path.parent.name)
         obs = data['obligations']
-        rows.append({'id': data['id'], 'title': data['title'], 'manuscript_integrity': integrity(root, path.parent.name, data), 'obligations': len(obs), 'open': sum(o['status'] == 'open' for o in obs.values()), 'mathematical_certification': 'not assessed'})
+        rows.append({'id': data['id'], 'title': data['title'], 'manuscript_integrity': integrity(root, path.parent.name, data), 'obligations': len(obs), 'open': sum(o['status'] == 'open' for o in obs.values()), 'mathematical_certification': 'not assessed', 'engine_release': data.get('engine_release', {'status': 'legacy_unpinned'})})
     return rows

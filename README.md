@@ -1,6 +1,11 @@
 # AMRFVS — Automated Mathematical Research and Formal Verification System
 
-Version 0.2.0. Independent research infrastructure. Python 3.11+; standard library only. No changes to any existing paper repository are required.
+**Current validated adaptive proof engine: v0.6.0**, pinned to `f6024c5385657cd8e59864455d5e4449bf59a0f3`.
+Software tests and the isolated mathematical acceptance test passed. See [v0.6 documentation](docs/ADAPTIVE_V06.md) and [acceptance run](https://github.com/MT200024/AMRFVS/actions/runs/47237871210).
+
+New manuscripts registered using this development branch automatically receive the validated engine revision in their project record. There is no version argument required. The project is pinned for reproducibility; a newer release should be promoted only after passing its acceptance checks and applied at a safe checkpoint. Registration does not by itself create or activate a remote Lean project. A source-specific statement inventory, reviewed Lean targets, dependency/toolchain setup, privacy permissions and research workflow are still needed.
+
+The legacy registration and monitoring commands below remain available. The historical v0.2 description documents that original component, not the full v0.6 proof engine.
 
 ## Windows quick start
 
