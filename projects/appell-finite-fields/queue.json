@@ -243,6 +243,17 @@
       "names": [
         "AppellFF.normalized_binom_product"
       ]
+    },
+    {
+      "depends": [
+        "normalized-product",
+        "greene-top-rescale"
+      ],
+      "id": "general-greene-mccarthy-repair-1",
+      "module": "AppellFF.AutoGreeneMcCarthy",
+      "names": [
+        "AppellFF.greene_mccarthy_general"
+      ]
     }
   ]
 }

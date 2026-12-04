@@ -1,5 +1,5 @@
 {
-  "campaigns_completed": 7,
+  "campaigns_completed": 8,
   "handoff": {
     "automatic_dispatch": false,
     "next_tasks": [],
@@ -68,19 +68,27 @@
       ],
       "source_revision": "28138e3baca544b78f0d0ffacc98c0a5bde12eb1",
       "strict_pass": 0
+    },
+    {
+      "run_id": "47237188340",
+      "selected": [
+        "general-greene-mccarthy-repair-1"
+      ],
+      "source_revision": "fef4f0c365ce128ca33baf60de035e8f5108ca51",
+      "strict_pass": 1
     }
   ],
   "manuscript_certified_count": 0,
-  "plan_sha256": "ce48282ed0878f539b4bf1057932f6da789c428e0fee7b97ee57200dabb8964b",
-  "previous_plan_sha256": "849c65f709071fcec90d56d3174a3fd430d5521f3b17d909c8ca5267a7907064",
+  "plan_sha256": "bf0416c50e32458bff13f8b1f876e44ffcb9f26082fda9c543f636dc39fb747d",
+  "previous_plan_sha256": "ce48282ed0878f539b4bf1057932f6da789c428e0fee7b97ee57200dabb8964b",
   "project": "appell-finite-fields",
-  "run_id": "47208941718",
+  "run_id": "47237188340",
   "schema": 1,
-  "source_revision": "28138e3baca544b78f0d0ffacc98c0a5bde12eb1",
-  "strictly_audited_declarations": 51,
+  "source_revision": "fef4f0c365ce128ca33baf60de035e8f5108ca51",
+  "strictly_audited_declarations": 52,
   "task_counts": {
     "strategies_exhausted": 1,
-    "strict_pass": 12
+    "strict_pass": 13
   },
   "tasks": {
     "binom-ne-zero": {
@@ -157,6 +165,22 @@
       "module": "AppellFF.AutoGreeneMcCarthy",
       "statement_sha256": "23a31e789f4de00c6497ab2600705af9a0a81eddee8d0a589e224da6bf53a383",
       "status": "strategies_exhausted"
+    },
+    "general-greene-mccarthy-repair-1": {
+      "accepted_source_sha256": "81d0d9b4b78463bde6df6db0b2800bcc4c1b5cd58e3553d1abf83e627b29f670",
+      "attempts": [
+        {
+          "body_sha256": "e6ab51f65a5f801ebadef9f5f4862a58ad785b821effaa00a808edfe73753095",
+          "diagnostic_kind": null,
+          "status": "strict_pass",
+          "strategy": "reviewed-strategy-1"
+        }
+      ],
+      "declaration": "AppellFF.greene_mccarthy_general",
+      "fixture": false,
+      "module": "AppellFF.AutoGreeneMcCarthy",
+      "statement_sha256": "23a31e789f4de00c6497ab2600705af9a0a81eddee8d0a589e224da6bf53a383",
+      "status": "strict_pass"
     },
     "greene-coefficient-gauss": {
       "accepted_source_sha256": "958a38fda7c5bccb797edeb6a7cf51e63d4002b711dd1b7b112ec8b340fa310d",

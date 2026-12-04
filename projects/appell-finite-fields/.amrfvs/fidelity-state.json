@@ -87,11 +87,11 @@
     {
       "id": "M08",
       "label": "Proposition 2.3",
-      "status": "unresolved",
+      "status": "proof_evidence_present_source_review_pending",
       "proof_declarations": [
         "AppellFF.greene_mccarthy_general"
       ],
-      "audit_coverage": false,
+      "audit_coverage": true,
       "missing": [
         "General n comparison candidate; verify enumeration and exact definitions including sign \u03c7(-1)^(n+1)."
       ],
