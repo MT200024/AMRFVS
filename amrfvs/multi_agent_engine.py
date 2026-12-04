@@ -33,7 +33,7 @@ def run_agents(task,strategies,agents=(),allow_public=False):
                 label=r.get("strategy")
                 if label not in strategies:
                     status=r.get("status","unusable_or_skipped")
-                    r=dict(r,strategy=None,status=status if status.startswith("skipped_") else "unusable_or_skipped")
+                    r=dict(r,strategy=None,status=status if status.startswith("skipped_") or status in {"provider_error","unusable_response"} else "unusable_or_skipped")
                 return dict(r,agent=name)
             except Exception:return {"agent":name,"status":"unavailable","strategy":None}
         with ThreadPoolExecutor(max_workers=2) as pool:
