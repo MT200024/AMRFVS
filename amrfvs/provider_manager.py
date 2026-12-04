@@ -24,10 +24,10 @@ def free_model(model, catalog):
                 return all(k in pricing for k in ("prompt","completion")) and all(Decimal(str(v))==0 for v in pricing.values())
             except Exception: return False
     return False
-def label(text):
+def label(text, options=OPTIONS):
     x=text.strip()
-    return x if x in OPTIONS else None
-def openrouter():
+    return x if x in options else None
+def openrouter(prompt=PUBLIC_PROMPT, options=OPTIONS):
     key=os.getenv("OPENROUTER_API_KEY","")
     model=os.getenv("AMRFVS_OPENROUTER_FREE_MODEL","")
     if not key:return {"status":"skipped_missing_key","calls":0}
@@ -38,11 +38,11 @@ def openrouter():
         model=next((m for m in eligible if "reason" in m.lower()),eligible[0] if eligible else "")
     if not free_model(model,catalog):return {"status":"skipped_price_or_model_not_verified","calls":0}
     data=request("https://openrouter.ai/api/v1/chat/completions",key,{
-        "model":model,"messages":[{"role":"user","content":PUBLIC_PROMPT}],
+        "model":model,"messages":[{"role":"user","content":prompt}],
         "max_tokens":16,"provider":{"allow_fallbacks":False,"max_price":{"prompt":0,"completion":0,"request":0,"image":0}}})
-    choice=label(data["choices"][0]["message"]["content"])
+    choice=label(data["choices"][0]["message"]["content"], options)
     return {"status":"accepted_strategy" if choice else "unusable_response","calls":1,"strategy":choice,"model":model,"usage":data.get("usage",{})}
-def gemini():
+def gemini(prompt=PUBLIC_PROMPT, options=OPTIONS):
     # Billing tier cannot be inferred from a model name or API key. No call unless
     # the operator confirms the API key belongs to a billing-disabled project.
     key=os.getenv("GEMINI_API_KEY","")
@@ -50,11 +50,11 @@ def gemini():
     if os.getenv("AMRFVS_GEMINI_FREE_ONLY")!="true":return {"status":"skipped_free_project_not_attested","calls":0}
     if not key or not re.fullmatch(r"gemini-[A-Za-z0-9.-]+",model):return {"status":"skipped_missing_configuration","calls":0}
     url="https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent"
-    req=urllib.request.Request(url,data=json.dumps({"contents":[{"parts":[{"text":PUBLIC_PROMPT}]}],"generationConfig":{"maxOutputTokens":32}}).encode(),headers={"Content-Type":"application/json","x-goog-api-key":key})
+    req=urllib.request.Request(url,data=json.dumps({"contents":[{"parts":[{"text":prompt}]}],"generationConfig":{"maxOutputTokens":32}}).encode(),headers={"Content-Type":"application/json","x-goog-api-key":key})
     with urllib.request.urlopen(req,timeout=30) as response:
         if response.geturl()!=url: raise ValueError("unexpected redirect")
         data=json.loads(response.read(1000000))
-    choice=label(data["candidates"][0]["content"]["parts"][0]["text"])
+    choice=label(data["candidates"][0]["content"]["parts"][0]["text"], options)
     return {"status":"accepted_strategy" if choice else "unusable_response","calls":1,"strategy":choice,"model":model,"usage":data.get("usageMetadata",{})}
 def run():
     results={}
