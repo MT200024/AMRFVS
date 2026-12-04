@@ -1,0 +1,75 @@
+name: AMRFVS Appell v0.6 installation verification
+on:
+  push:
+    branches: [amrfvs/appell-finite-fields]
+    paths:
+      - 'projects/appell-finite-fields/engine-release.json'
+      - 'projects/appell-finite-fields/adaptive.py'
+      - 'projects/appell-finite-fields/autonomous.py'
+      - '.github/workflows/appell-engine-install.yml'
+permissions:
+  contents: read
+concurrency:
+  group: appell-engine-install
+  cancel-in-progress: false
+jobs:
+  replay:
+    if: github.repository == 'MT200024/AMRFVS'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: f6024c5385657cd8e59864455d5e4449bf59a0f3
+          path: validated-engine
+          persist-credentials: false
+      - name: Validate installed engine and research planner
+        working-directory: projects/appell-finite-fields
+        run: |
+          set -euo pipefail
+          cmp autonomous.py "$GITHUB_WORKSPACE/validated-engine/amrfvs/autonomous.py"
+          cmp adaptive.py "$GITHUB_WORKSPACE/validated-engine/amrfvs/adaptive.py"
+          python3 -m py_compile autonomous.py adaptive.py research_planner.py
+          python3 - <<'PY'
+          import json
+          from research_planner import checked_state, select
+          from adaptive import classify
+          p=json.load(open("research-plan.json"))
+          s=checked_state(p,".amrfvs/research-state.json")
+          assert classify("Tactic rewrite failed: Did not find an occurrence of the pattern")=="rewrite_no_match"
+          assert s["strictly_audited_declarations"]==52
+          print("Validated pinned engine; prior research history intact. Eligible tasks:",len(select(p,s)))
+          PY
+      - name: Install pinned Lean
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 2 https://github.com/leanprover/elan/releases/download/v4.4.0/elan-x86_64-unknown-linux-gnu.tar.gz -o "$RUNNER_TEMP/elan.tar.gz"
+          tar xzf "$RUNNER_TEMP/elan.tar.gz" -C "$RUNNER_TEMP"
+          "$RUNNER_TEMP/elan-init" -y --default-toolchain none --no-modify-path
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Replay existing 52 declarations independently
+        working-directory: projects/appell-finite-fields
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          lake update > evidence/lake-update.log 2>&1
+          lake exe cache get > evidence/cache.log 2>&1
+          python3 campaign.py
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          d=json.load(open("evidence/campaign-state.json"))
+          assert d["combined_audit"]=="passed"
+          assert d["strictly_audited_declarations"]==52
+          r=json.load(open("engine-release.json"))
+          Path("evidence/engine-installation.json").write_text(json.dumps({"schema":1,"engine_release":r,"audit":"passed","replayed_declarations":52,"new_mathematical_proofs":0},indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: appell-v06-installation-evidence
+          path: projects/appell-finite-fields/evidence/
+          retention-days: 14

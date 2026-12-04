@@ -24,3 +24,7 @@ The shared engine is pinned at 1154520779b2d38f5cadcca3695246a93d8f006d. It repl
 
 ## v0.5
 The default-branch continuous-research entry point selects successive bounded batches from research-plan.json, replays the current baseline, runs local proof search, promotes verified sources and updates the public checkpoint. Manuscript-level evidence is fail-closed until the exact LaTeX source is accessible. The old branch-specific push workflow is retired to avoid duplicate campaigns.
+
+## Validated engine installation
+
+The live branch uses AMRFVS v0.6.0, pinned to f6024c5385657cd8e59864455d5e4449bf59a0f3. New manifests enable adaptive local reasoning and a five-attempt bound. The original plan and all accepted Lean proofs/checkpoints remain unchanged. The installation verification workflow independently replays all 52 audited declarations. This installation alone does not add a mathematical obligation or a manuscript certificate.

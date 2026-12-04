@@ -79,9 +79,10 @@ def prepare(plan_path,state_path,manifest_path):
     for t in batch:
         x=dict(t); x["depends"]=[d for d in t["depends"] if d in ids]
         x.pop("manuscript_ids",None); x.pop("public_prompt",None); x.pop("repair_of",None)
+        x["adaptive"]=True
         tasks.append(x)
     manifest={"schema":1,"external_provider_calls":False,"additional_spend_usd":0,
-              "max_attempts":4,"tasks":tasks}
+              "max_attempts":5,"tasks":tasks}
     write(manifest_path,manifest)
     print("Generated next campaign:",[t["id"] for t in tasks])
     return 0
