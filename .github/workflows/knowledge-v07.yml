@@ -71,12 +71,13 @@ jobs:
           AMRFVS_GEMINI_FREE_ONLY: ${{ vars.AMRFVS_GEMINI_FREE_ONLY }}
           AMRFVS_GEMINI_FREE_MODEL: ${{ vars.AMRFVS_GEMINI_FREE_MODEL }}
           AMRFVS_OPENROUTER_FREE_MODEL: ${{ vars.AMRFVS_OPENROUTER_FREE_MODEL }}
+          AMRFVS_INKLING_TERMS_ACCEPTED: ${{ vars.AMRFVS_INKLING_TERMS_ACCEPTED }}
         run: |
           python3 - <<'PY'
           import json, os
           from pathlib import Path
           from amrfvs.multi_agent_engine import strategy_pool,run_agents
-          from amrfvs.provider_manager import gemini,openrouter
+          from amrfvs.provider_manager import gemini,openrouter,inkling
           t={"statement":"theorem demo (n : Nat) : n + 0 = n := by","imports":["Mathlib"],"strategies":["  exact Nat.add_zero n"],"public_reviewed":True}
           def guarded(name, fn):
               def call(prompt, labels):
@@ -90,8 +91,9 @@ jobs:
               "gemini_free_account_attested":os.getenv("AMRFVS_GEMINI_FREE_ACCOUNT")=="true",
               "openrouter_free_account_attested":os.getenv("AMRFVS_OPENROUTER_FREE_ACCOUNT")=="true",
               "gemini_billing_disabled_attested":os.getenv("AMRFVS_GEMINI_FREE_ONLY")=="true",
+              "inkling_terms_attested":os.getenv("AMRFVS_INKLING_TERMS_ACCEPTED")=="true",
               "gemini_model_configured":bool(os.getenv("AMRFVS_GEMINI_FREE_MODEL"))}))
-          result=run_agents(t,strategy_pool(t),[("gemini",guarded("gemini",gemini)),("openrouter",guarded("openrouter",openrouter))],allow_public=True)
+          result=run_agents(t,strategy_pool(t),[("gemini",guarded("gemini",gemini)),("openrouter",guarded("openrouter",openrouter)),("inkling",inkling)],allow_public=True)
           p=Path("provider-receipts.json")
           p.write_text(json.dumps(result["provider_receipts"],indent=2))
           print(p.read_text())
