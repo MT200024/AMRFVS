@@ -5,7 +5,7 @@ The registry records verified upstream commit and toolchain metadata for two Mat
 
 ## Usage
 ```
-python -m amrfvs.knowledge_engine --project projects/appell-finite-fields --query gaussSum_one_left --checkout mathlib-434=projects/appell-finite-fields/.lake/packages/mathlib
+python -m amrfvs.repository_knowledge --project projects/appell-finite-fields --query gaussSum_one_left --checkout mathlib-434=projects/appell-finite-fields/.lake/packages/mathlib
 ```
 A checkout at the exact registry revision is required. The search is bounded and heuristic (file/name/token ranking, not semantic elaboration). External declarations are accepted only after exact module/import and transitive axiom audit in the real project environment. Receipts record pinned revisions, toolchain, audit log hash and axiom list. Reuse still requires kernel verification.
 
