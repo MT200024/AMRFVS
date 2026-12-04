@@ -49,7 +49,7 @@
         "AppellFF.manuscript_lemma_2_1"
       ],
       "missing": [
-        "Kernel verification of canonical trace-character and integer-power specialization; final review of prime-field trace interpretation."
+        "Independent semantic review and certificate issuance; supporting trace and character enumeration evidence is being replayed."
       ],
       "source_sha256": "e1e71fd861c62968f4e42ea9ec0f03c11bc3a1465a847eb50a7b92d4c72db75e",
       "source_lines": [
@@ -57,8 +57,10 @@
         339
       ],
       "review": {
-        "status": "source_inspected",
-        "normalizations": "q = field cardinality; character inverse = negative integer power; charDelta = delta; additive character = root of unity composed with prime-field trace."
+        "status": "source_rechecked_against_exact_lean",
+        "normalizations": "q = field cardinality; character inverse = negative integer power; charDelta = delta; additive character = root of unity composed with prime-field trace.",
+        "independent_semantic_review": false,
+        "notes": "Every T includes the manuscript generator; inverse and negative integer powers match; prime-field trace formula is being replayed."
       }
     },
     {
@@ -68,7 +70,7 @@
         "AppellFF.manuscript_lemma_2_2"
       ],
       "missing": [
-        "Kernel verification of canonical trace-character specialization; final review of prime-field trace interpretation."
+        "Independent semantic review and certificate issuance; supporting trace and character enumeration evidence is being replayed."
       ],
       "source_sha256": "2f4a729ab6e4b720250ccdb0f59577ebd55a94abf68fac55b342087fcec98b23",
       "source_lines": [
@@ -76,8 +78,10 @@
         344
       ],
       "review": {
-        "status": "source_inspected",
-        "normalizations": "Jacobi sum, Gauss sum, q and delta definitions match; correction term is (q-1) B(-1) delta(AB)."
+        "status": "source_rechecked_against_exact_lean",
+        "normalizations": "Jacobi sum, Gauss sum, q and delta definitions match; correction term is (q-1) B(-1) delta(AB).",
+        "independent_semantic_review": false,
+        "notes": "All characters, correction term, inverse and canonical additive character agree with lines 305–344."
       }
     },
     {
@@ -87,7 +91,7 @@
         "AppellFF.greene_mccarthy_general"
       ],
       "missing": [
-        "General n comparison candidate; verify enumeration and exact definitions including sign χ(-1)^(n+1)."
+        "Independent semantic review and certificate issuance; supporting trace and character enumeration evidence is being replayed."
       ],
       "source_sha256": "983078d361c566a3e6927c5ca74cd0d1ce5f59e85e1241ad6081ceaa6723ffe7",
       "source_lines": [
@@ -95,17 +99,32 @@
         380
       ],
       "review": {
-        "status": "source_inspected",
-        "normalizations": "A0 nontrivial, Ai != Bi, all x, general positive n; not just rank two."
+        "status": "source_rechecked_against_exact_lean",
+        "normalizations": "A0 nontrivial, Ai != Bi, all x, general positive n; not just rank two.",
+        "independent_semantic_review": false,
+        "notes": "General order, all x, distinct parameters, binomial normalization and sign match lines 99, 118–126, 167–174, 368–380; equation oriented in reverse."
       }
     },
     {
       "id": "M09",
       "label": "Proposition 3.1",
-      "declarations": [],
+      "declarations": [
+        "AppellFF.manuscript_prop_3_1_i",
+        "AppellFF.manuscript_prop_3_1_ii",
+        "AppellFF.manuscript_prop_3_1_iii"
+      ],
       "missing": [
-        "Three exact transformation statements and proof dependencies"
-      ]
+        "All three exact transformations must be proven. Greene's cited transformation theorems are not assumed; the Euler/Fourier identity and finite-sum transformations remain research obligations."
+      ],
+      "source_sha256": "295300b1cd282d22066cb45f519d808dfa928d216df34c8f338c921350ba8c69",
+      "source_lines": [
+        406,
+        444
+      ],
+      "review": {
+        "status": "source_inspected",
+        "independent_semantic_review": false
+      }
     }
   ],
   "manuscript_sha256": "ff33e62b6f1342cfb1490713376cf554dd12c7a4e01709d2ec9c41dba51659f6"

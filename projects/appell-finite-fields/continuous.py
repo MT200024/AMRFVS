@@ -15,6 +15,8 @@ if rc==3:
 if rc:sys.exit(rc)
 if run([sys.executable,"campaign.py"]):
     sys.exit(1)
+if run([sys.executable,"knowledge_bridge.py"]):
+    sys.exit(1)
 rc=run([sys.executable,"autonomous.py",str(E/"next-manifest.json"),str(E/"campaign-state.json"),"queue.json",str(E)])
 if not (E/"autonomous-state.json").is_file():sys.exit(1)
 finalize("research-plan.json",".amrfvs/research-state.json",E/"next-manifest.json",E/"autonomous-state.json","queue.json",E/"research-state.json")

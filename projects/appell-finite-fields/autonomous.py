@@ -165,11 +165,12 @@ def replay(modules, names, evidence, tag, execute=run_command):
     atomic_json(evidence / (tag + "-axioms.json"), {"status": "passed", "axioms": rows})
     return rows
 
-def choose_attempts(task, verify, max_attempts, history=None, index=()):
+def choose_attempts(task, verify, max_attempts, history=None, index=(), extra=()):
     """Try local alternatives, insert new diagnostic-driven tactics, deduplicate attempts."""
     attempts = list(history or [])
     tried = {x["body_sha256"] for x in attempts}
     candidates = deque(("reviewed-strategy-" + str(i+1), s) for i,s in enumerate(task["strategies"]))
+    candidates.extend(extra)
     while candidates and len(attempts) < max_attempts:
         strategy, body = candidates.popleft()
         digest = sha(body)
@@ -206,10 +207,12 @@ def run(manifest_path, baseline_path, queue_path, evidence_path):
     index_path = evidence / "combined-audit.json"
     index = verified_index(Path("."), base_queue, json.loads(index_path.read_text())) if index_path.is_file() else []
     atomic_json(evidence / "verified-library-index.json", {"schema":1,"entries":[{"name":x["name"],"module":x["module"]} for x in index]})
+    if (evidence / "knowledge-index.json").is_file():
+        index.extend(json.loads((evidence / "knowledge-index.json").read_text()))
     previous_path = Path(".amrfvs/autonomous-state.json")
     previous = json.loads(previous_path.read_text()) if previous_path.is_file() else {}
     manifest_hash = sha(json.dumps(manifest,sort_keys=True))
-    state = {"schema": 1, "manifest_sha256":manifest_hash, "engine": "0.6-adaptive-local", "source_revision": os.getenv("GITHUB_SHA","local"),
+    state = {"schema": 1, "manifest_sha256":manifest_hash, "engine": "0.7-knowledge-live-pilot", "source_revision": os.getenv("GITHUB_SHA","local"),
              "run_id": os.getenv("GITHUB_RUN_ID","local"), "tasks": {}, "combined_audit": "pending",
              "provider_calls": 0, "authorized_additional_spend_usd": 0, "manuscript_certified_count": 0}
     def save():
@@ -252,7 +255,13 @@ def run(manifest_path, baseline_path, queue_path, evidence_path):
                 return False, log
             rows = replay([mod],[decl],evidence,tag)
             return (rows is not None, "" if rows is not None else "strict audit rejected")
-        body, attempts = choose_attempts(task,verify,manifest["max_attempts"],index=index)
+        extra=[]
+        kp=evidence/(k+"-knowledge-strategies.json")
+        if kp.is_file():
+            kr=json.loads(kp.read_text())
+            if kr["statement_sha256"]!=task["statement_sha256"]:raise ValueError("knowledge statement hash mismatch")
+            extra=[("knowledge-"+c["strategy"],c["body"]) for c in kr["candidates"] if c["strategy"].startswith("AUDITED_LEMMA_")]
+        body, attempts = choose_attempts(task,verify,manifest["max_attempts"],index=index,extra=extra)
         row["attempts"] = attempts
         if body is None:
             row["status"] = "strategies_exhausted"

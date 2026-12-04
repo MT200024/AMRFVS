@@ -13,9 +13,10 @@ def review(register,audit):
         # A future explicit reviewed mapping must bind exact source and proof hashes.
         # No automatic promotion based on a model verdict or label alone.
         status=("proof_evidence_present_source_review_pending" if covered else "unresolved")
+        if covered and source and reviewed.get("status")=="source_rechecked_against_exact_lean": status="source_checked_independent_review_pending"
         if not source: status=("proof_evidence_present_source_unavailable" if covered else "source_review_pending")
         result.append({"id":m["id"],"label":m["label"],"status":status,"proof_declarations":declarations,
-                       "audit_coverage":covered,"missing":m.get("missing",[]),"certified":False})
+                       "audit_coverage":covered,"review":reviewed,"source_sha256":source,"missing":m.get("missing",[]),"certified":False})
     return {"schema":1,"certified_count":0,"total":len(result),"statements":result,
             "policy":"Exact authoritative source and independent semantic correspondence required; no certificates automatically awarded by this pilot."}
 if __name__=="__main__":

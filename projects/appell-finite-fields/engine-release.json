@@ -1,11 +1,11 @@
 {
   "schema": 1,
-  "version": "0.6.0",
-  "status": "validated",
+  "version": "0.7.0",
+  "status": "live_integration_pending",
   "repository": "MT200024/AMRFVS",
-  "source_revision": "f6024c5385657cd8e59864455d5e4449bf59a0f3",
-  "acceptance_run": 47237871210,
-  "software_tests_run": 47237871078,
+  "source_revision": "bacb28407004b5474dda97f16dc1da6be5da7fea",
+  "acceptance_run": 47302018723,
+  "software_tests_run": 47302018747,
   "selection": "latest_validated_at_registration",
   "upgrade_policy": "pin_for_reproducibility; validate_and_upgrade_at_checkpoint",
   "additional_spend_usd": 0,
@@ -14,5 +14,6 @@
     "propext",
     "Classical.choice",
     "Quot.sound"
-  ]
+  ],
+  "previous_validated_version": "0.6.0"
 }
