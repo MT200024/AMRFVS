@@ -2,39 +2,71 @@
   "authorized_additional_spend_usd": 0,
   "automatic_repairs_accepted": 0,
   "combined_audit": "passed",
-  "engine": "0.4-local-pilot",
+  "engine": "0.7-knowledge-live-pilot",
   "handoff": {
     "automatic_dispatch": false,
     "reason": "No eligible untried strategy in this bounded manifest; no default-branch dispatch entry point authorized",
     "status": "needs_new_reviewed_obligations"
   },
-  "manifest_sha256": "9df6252339bacb94a64f704cef41d55bd795e13ed3fff8116f6c7044a9e4aadb",
+  "manifest_sha256": "28ae9aee12e2233306c8f903410f8a02dda38e6e22484e379aaca2b61c55d8bc",
   "manuscript_certified_count": 0,
   "provider_calls": 0,
-  "queued_declarations": 52,
+  "queued_declarations": 55,
   "regression_fixtures_passed": 0,
-  "run_id": "47237188340",
+  "run_id": "47302723575",
   "schema": 1,
-  "source_revision": "fef4f0c365ce128ca33baf60de035e8f5108ca51",
-  "strictly_audited_declarations": 52,
+  "source_revision": "3ed96bc6f1aad50d2555e721ccc309c6fb075c48",
+  "strictly_audited_declarations": 55,
   "task_counts": {
-    "strict_pass": 1
+    "strict_pass": 3
   },
   "tasks": {
-    "general-greene-mccarthy-repair-1": {
-      "accepted_source_sha256": "81d0d9b4b78463bde6df6db0b2800bcc4c1b5cd58e3553d1abf83e627b29f670",
+    "character-cardinality": {
+      "accepted_source_sha256": "a0beb79ca80260043f9f14da43004a168fad0fd018bd1edad7e2834e7453e6e9",
       "attempts": [
         {
-          "body_sha256": "e6ab51f65a5f801ebadef9f5f4862a58ad785b821effaa00a808edfe73753095",
+          "body_sha256": "322fcee3738483a99e803cdee9b64dd272df22b442b821c204f39004bddeb131",
           "diagnostic_kind": null,
           "status": "strict_pass",
           "strategy": "reviewed-strategy-1"
         }
       ],
-      "declaration": "AppellFF.greene_mccarthy_general",
+      "declaration": "AppellFF.character_cardinality",
       "fixture": false,
-      "module": "AppellFF.AutoGreeneMcCarthy",
-      "statement_sha256": "23a31e789f4de00c6497ab2600705af9a0a81eddee8d0a589e224da6bf53a383",
+      "module": "AppellFF.AutoCharacterCardinality",
+      "statement_sha256": "532a09191b2f25fc5b1f805844fe893ea74dc0811f1455f59176810d11beae4b",
+      "status": "strict_pass"
+    },
+    "prime-field-trace-formula": {
+      "accepted_source_sha256": "c4a4bba16ad7e4eefe9b17388e85972726e7b7fb93ea711dd8230d349b5a67bf",
+      "attempts": [
+        {
+          "body_sha256": "83024c0c03787c4e01d04493649a82233effa6bea41806328aa5c1ea6fce5579",
+          "diagnostic_kind": null,
+          "status": "strict_pass",
+          "strategy": "reviewed-strategy-1"
+        }
+      ],
+      "declaration": "AppellFF.prime_field_trace_formula",
+      "fixture": false,
+      "module": "AppellFF.AutoPrimeTraceFormula",
+      "statement_sha256": "79b2317068fb903922dfb5a5b26e18cdcf77b8f6ab1f064a602659b14c9f8c85",
+      "status": "strict_pass"
+    },
+    "rank-two-symmetry": {
+      "accepted_source_sha256": "0686423a35b8f4056f9a30823c8a9536375fac237f5c2faf38dfb36051c4ad0c",
+      "attempts": [
+        {
+          "body_sha256": "ff1ffcbe1c252181631453c38b786ffb87aa7601e5b177c08c1acb8849156766",
+          "diagnostic_kind": null,
+          "status": "strict_pass",
+          "strategy": "reviewed-strategy-1"
+        }
+      ],
+      "declaration": "AppellFF.mcCarthy2_swap",
+      "fixture": false,
+      "module": "AppellFF.AutoRankTwoSymmetry",
+      "statement_sha256": "8b69dd06e6396b92f2585ac2de3b9e0db4a85454552622647d4704df15efc493",
       "status": "strict_pass"
     }
   }

@@ -1,10 +1,20 @@
 {
-  "campaigns_completed": 8,
+  "campaigns_completed": 9,
   "handoff": {
-    "automatic_dispatch": false,
-    "next_tasks": [],
-    "remaining_unattempted": [],
-    "status": "needs_new_reviewed_obligations"
+    "automatic_dispatch": true,
+    "next_tasks": [
+      "character-cardinality-complex",
+      "rank-two-comparison"
+    ],
+    "remaining_unattempted": [
+      "character-cardinality-complex",
+      "character-orthogonality",
+      "rank-two-comparison",
+      "prop31-pfaff",
+      "prop31-connection",
+      "prop31-cancellation"
+    ],
+    "status": "ready"
   },
   "history": [
     {
@@ -76,19 +86,29 @@
       ],
       "source_revision": "fef4f0c365ce128ca33baf60de035e8f5108ca51",
       "strict_pass": 1
+    },
+    {
+      "run_id": "47302723575",
+      "selected": [
+        "prime-field-trace-formula",
+        "character-cardinality",
+        "rank-two-symmetry"
+      ],
+      "source_revision": "3ed96bc6f1aad50d2555e721ccc309c6fb075c48",
+      "strict_pass": 3
     }
   ],
   "manuscript_certified_count": 0,
-  "plan_sha256": "bf0416c50e32458bff13f8b1f876e44ffcb9f26082fda9c543f636dc39fb747d",
-  "previous_plan_sha256": "ce48282ed0878f539b4bf1057932f6da789c428e0fee7b97ee57200dabb8964b",
+  "plan_sha256": "23cc4451f166452c2b9a78c25e9f5a7b505179c9de27f6b946b7ef6c9efe15fc",
+  "previous_plan_sha256": "bf0416c50e32458bff13f8b1f876e44ffcb9f26082fda9c543f636dc39fb747d",
   "project": "appell-finite-fields",
-  "run_id": "47237188340",
+  "run_id": "47302723575",
   "schema": 1,
-  "source_revision": "fef4f0c365ce128ca33baf60de035e8f5108ca51",
-  "strictly_audited_declarations": 52,
+  "source_revision": "3ed96bc6f1aad50d2555e721ccc309c6fb075c48",
+  "strictly_audited_declarations": 55,
   "task_counts": {
     "strategies_exhausted": 1,
-    "strict_pass": 13
+    "strict_pass": 16
   },
   "tasks": {
     "binom-ne-zero": {
@@ -105,6 +125,22 @@
       "fixture": false,
       "module": "AppellFF.AutoBinomNonzero",
       "statement_sha256": "9b6c56cbd6bb21a288d111c089104e2b1bd7e991222193eff37cae701aecea01",
+      "status": "strict_pass"
+    },
+    "character-cardinality": {
+      "accepted_source_sha256": "a0beb79ca80260043f9f14da43004a168fad0fd018bd1edad7e2834e7453e6e9",
+      "attempts": [
+        {
+          "body_sha256": "322fcee3738483a99e803cdee9b64dd272df22b442b821c204f39004bddeb131",
+          "diagnostic_kind": null,
+          "status": "strict_pass",
+          "strategy": "reviewed-strategy-1"
+        }
+      ],
+      "declaration": "AppellFF.character_cardinality",
+      "fixture": false,
+      "module": "AppellFF.AutoCharacterCardinality",
+      "statement_sha256": "532a09191b2f25fc5b1f805844fe893ea74dc0811f1455f59176810d11beae4b",
       "status": "strict_pass"
     },
     "character-eval-nonzero": {
@@ -256,6 +292,38 @@
       "fixture": false,
       "module": "AppellFF.AutoNormalizedCoeff",
       "statement_sha256": "cea873ed8ee1cfdab6e5041d1ef2d05fd3a7378f2f96b9d6d67e51d0ee427b78",
+      "status": "strict_pass"
+    },
+    "prime-field-trace-formula": {
+      "accepted_source_sha256": "c4a4bba16ad7e4eefe9b17388e85972726e7b7fb93ea711dd8230d349b5a67bf",
+      "attempts": [
+        {
+          "body_sha256": "83024c0c03787c4e01d04493649a82233effa6bea41806328aa5c1ea6fce5579",
+          "diagnostic_kind": null,
+          "status": "strict_pass",
+          "strategy": "reviewed-strategy-1"
+        }
+      ],
+      "declaration": "AppellFF.prime_field_trace_formula",
+      "fixture": false,
+      "module": "AppellFF.AutoPrimeTraceFormula",
+      "statement_sha256": "79b2317068fb903922dfb5a5b26e18cdcf77b8f6ab1f064a602659b14c9f8c85",
+      "status": "strict_pass"
+    },
+    "rank-two-symmetry": {
+      "accepted_source_sha256": "0686423a35b8f4056f9a30823c8a9536375fac237f5c2faf38dfb36051c4ad0c",
+      "attempts": [
+        {
+          "body_sha256": "ff1ffcbe1c252181631453c38b786ffb87aa7601e5b177c08c1acb8849156766",
+          "diagnostic_kind": null,
+          "status": "strict_pass",
+          "strategy": "reviewed-strategy-1"
+        }
+      ],
+      "declaration": "AppellFF.mcCarthy2_swap",
+      "fixture": false,
+      "module": "AppellFF.AutoRankTwoSymmetry",
+      "statement_sha256": "8b69dd06e6396b92f2585ac2de3b9e0db4a85454552622647d4704df15efc493",
       "status": "strict_pass"
     },
     "shifted-greene-lower": {

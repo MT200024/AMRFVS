@@ -1,7 +1,7 @@
 {
   "authorized_additional_spend_usd": 0,
   "automatic_repairs_accepted": 0,
-  "autonomous_engine": "0.4-local-pilot",
+  "autonomous_engine": "0.7-knowledge-live-pilot",
   "combined_audit": "passed",
   "handoff": {
     "automatic_dispatch": false,
@@ -10,14 +10,14 @@
   },
   "manuscript_certified_count": 0,
   "provider_calls": 0,
-  "queued_declarations": 52,
+  "queued_declarations": 55,
   "regression_fixtures_passed": 0,
-  "run_id": "47237188340",
+  "run_id": "47302723575",
   "schema": 1,
-  "source_revision": "fef4f0c365ce128ca33baf60de035e8f5108ca51",
-  "strictly_audited_declarations": 52,
+  "source_revision": "3ed96bc6f1aad50d2555e721ccc309c6fb075c48",
+  "strictly_audited_declarations": 55,
   "task_counts": {
-    "strict_pass": 24
+    "strict_pass": 27
   },
   "tasks": {
     "binom-comparison": {
@@ -59,6 +59,12 @@
         "AppellFF.appell3_zero_right",
         "AppellFF.appell4_zero_left",
         "AppellFF.appell4_zero_right"
+      ],
+      "status": "strict_pass"
+    },
+    "character-cardinality": {
+      "names": [
+        "AppellFF.character_cardinality"
       ],
       "status": "strict_pass"
     },
@@ -159,6 +165,18 @@
     "normalized-shifted-coeff": {
       "names": [
         "AppellFF.normalized_shifted_binom"
+      ],
+      "status": "strict_pass"
+    },
+    "prime-field-trace-formula": {
+      "names": [
+        "AppellFF.prime_field_trace_formula"
+      ],
+      "status": "strict_pass"
+    },
+    "rank-two-symmetry": {
+      "names": [
+        "AppellFF.mcCarthy2_swap"
       ],
       "status": "strict_pass"
     },

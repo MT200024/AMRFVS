@@ -254,6 +254,30 @@
       "names": [
         "AppellFF.greene_mccarthy_general"
       ]
+    },
+    {
+      "depends": [],
+      "id": "prime-field-trace-formula",
+      "module": "AppellFF.AutoPrimeTraceFormula",
+      "names": [
+        "AppellFF.prime_field_trace_formula"
+      ]
+    },
+    {
+      "depends": [],
+      "id": "character-cardinality",
+      "module": "AppellFF.AutoCharacterCardinality",
+      "names": [
+        "AppellFF.character_cardinality"
+      ]
+    },
+    {
+      "depends": [],
+      "id": "rank-two-symmetry",
+      "module": "AppellFF.AutoRankTwoSymmetry",
+      "names": [
+        "AppellFF.mcCarthy2_swap"
+      ]
     }
   ]
 }
