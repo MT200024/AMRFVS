@@ -40,6 +40,8 @@ class LiveResponseTests(unittest.TestCase):
         self.assertEqual(result["strategy"],"EXACT_SEARCH")
         req=opener.open.call_args.args[0]
         self.assertEqual(json.loads(req.data)["generationConfig"]["maxOutputTokens"],OUTPUT_LIMIT)
+        self.assertEqual(json.loads(req.data)["generationConfig"]["thinkingConfig"]["thinkingLevel"],"LOW")
+        self.assertEqual(opener.open.call_args.kwargs["timeout"],120)
 
     def test_gemini_without_billing_attestation_never_calls(self):
         with patch.dict("os.environ",{"GEMINI_API_KEY":"fixture"},clear=True),patch("amrfvs.provider_manager.urllib.request.build_opener") as opener:
