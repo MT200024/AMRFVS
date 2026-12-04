@@ -8,65 +8,49 @@
     "reason": "No eligible untried strategy in this bounded manifest; no default-branch dispatch entry point authorized",
     "status": "needs_new_reviewed_obligations"
   },
-  "manifest_sha256": "28ae9aee12e2233306c8f903410f8a02dda38e6e22484e379aaca2b61c55d8bc",
+  "manifest_sha256": "f6ac1ebf032d6349e7d2637dc55d5a72e7c3fff6eb0d483d26d48e0ff4967bf0",
   "manuscript_certified_count": 0,
   "provider_calls": 0,
-  "queued_declarations": 55,
+  "queued_declarations": 57,
   "regression_fixtures_passed": 0,
-  "run_id": "47302723575",
+  "run_id": "47303884898",
   "schema": 1,
-  "source_revision": "3ed96bc6f1aad50d2555e721ccc309c6fb075c48",
-  "strictly_audited_declarations": 55,
+  "source_revision": "508ac2d1078533e56cfe1be62c21fb7d3baf3a84",
+  "strictly_audited_declarations": 57,
   "task_counts": {
-    "strict_pass": 3
+    "strict_pass": 2
   },
   "tasks": {
-    "character-cardinality": {
-      "accepted_source_sha256": "a0beb79ca80260043f9f14da43004a168fad0fd018bd1edad7e2834e7453e6e9",
+    "character-cardinality-complex": {
+      "accepted_source_sha256": "cb6aae86c25af623d6a4d4254a7c28be942dcf104e9c42ffb206e64a6c1e32f6",
       "attempts": [
         {
-          "body_sha256": "322fcee3738483a99e803cdee9b64dd272df22b442b821c204f39004bddeb131",
+          "body_sha256": "0147296ccfce0e748519beae5e84c2381878d64ef06efebd33c1c0a775890213",
           "diagnostic_kind": null,
           "status": "strict_pass",
           "strategy": "reviewed-strategy-1"
         }
       ],
-      "declaration": "AppellFF.character_cardinality",
+      "declaration": "AppellFF.character_cardinality_complex",
       "fixture": false,
-      "module": "AppellFF.AutoCharacterCardinality",
-      "statement_sha256": "532a09191b2f25fc5b1f805844fe893ea74dc0811f1455f59176810d11beae4b",
+      "module": "AppellFF.AutoCharacterCardComplex",
+      "statement_sha256": "130d29ebac5084283a3982b6415d4f795964d75e0d8c1b85f34e0070729090be",
       "status": "strict_pass"
     },
-    "prime-field-trace-formula": {
-      "accepted_source_sha256": "c4a4bba16ad7e4eefe9b17388e85972726e7b7fb93ea711dd8230d349b5a67bf",
+    "rank-two-comparison": {
+      "accepted_source_sha256": "dd87b07e4e75b47668339af1dfc15f5be5808569e87a9d20af139b0051a5a250",
       "attempts": [
         {
-          "body_sha256": "83024c0c03787c4e01d04493649a82233effa6bea41806328aa5c1ea6fce5579",
+          "body_sha256": "c372ab46c942f88a9bf6018905d184e5c5d0e82510fdb7e92c75c34fb95abf26",
           "diagnostic_kind": null,
           "status": "strict_pass",
           "strategy": "reviewed-strategy-1"
         }
       ],
-      "declaration": "AppellFF.prime_field_trace_formula",
+      "declaration": "AppellFF.mcCarthy2_greene_comparison",
       "fixture": false,
-      "module": "AppellFF.AutoPrimeTraceFormula",
-      "statement_sha256": "79b2317068fb903922dfb5a5b26e18cdcf77b8f6ab1f064a602659b14c9f8c85",
-      "status": "strict_pass"
-    },
-    "rank-two-symmetry": {
-      "accepted_source_sha256": "0686423a35b8f4056f9a30823c8a9536375fac237f5c2faf38dfb36051c4ad0c",
-      "attempts": [
-        {
-          "body_sha256": "ff1ffcbe1c252181631453c38b786ffb87aa7601e5b177c08c1acb8849156766",
-          "diagnostic_kind": null,
-          "status": "strict_pass",
-          "strategy": "reviewed-strategy-1"
-        }
-      ],
-      "declaration": "AppellFF.mcCarthy2_swap",
-      "fixture": false,
-      "module": "AppellFF.AutoRankTwoSymmetry",
-      "statement_sha256": "8b69dd06e6396b92f2585ac2de3b9e0db4a85454552622647d4704df15efc493",
+      "module": "AppellFF.AutoRankTwoComparison",
+      "statement_sha256": "214d2403859ed55b569124fda89f78699ce0283c4d6c50a81cdc2fcb4130776f",
       "status": "strict_pass"
     }
   }

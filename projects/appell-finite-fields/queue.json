@@ -278,6 +278,26 @@
       "names": [
         "AppellFF.mcCarthy2_swap"
       ]
+    },
+    {
+      "depends": [
+        "character-cardinality"
+      ],
+      "id": "character-cardinality-complex",
+      "module": "AppellFF.AutoCharacterCardComplex",
+      "names": [
+        "AppellFF.character_cardinality_complex"
+      ]
+    },
+    {
+      "depends": [
+        "general-greene-mccarthy-repair-1"
+      ],
+      "id": "rank-two-comparison",
+      "module": "AppellFF.AutoRankTwoComparison",
+      "names": [
+        "AppellFF.mcCarthy2_greene_comparison"
+      ]
     }
   ]
 }
