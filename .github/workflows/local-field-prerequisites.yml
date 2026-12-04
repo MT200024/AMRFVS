@@ -1,0 +1,109 @@
+name: AMRFVS local field prerequisite research
+on:
+  push:
+    branches: [development-v0.3]
+    paths:
+      - '.github/workflows/local-field-prerequisites.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: amrfvs-local-field-prerequisites
+  cancel-in-progress: false
+jobs:
+  strict-candidates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 105
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned Lean
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          cd "$work"
+          curl --fail --silent --show-error --location --retry 2 --max-time 120 https://github.com/leanprover/elan/releases/download/v4.4.0/elan-x86_64-unknown-linux-gnu.tar.gz -o elan.tar.gz
+          tar xzf elan.tar.gz
+          ./elan-init -y --default-toolchain none --no-modify-path
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.34.0
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Checkout fixed public research revision
+        run: |
+          git clone --no-checkout https://github.com/MT200024/hilbert-modularity-paper-i-.git state/public-research
+          git -C state/public-research checkout --detach 30039f342690da7b4a9c34295105beee8eaee81e
+      - name: Identify exact public build cache scope
+        id: build-cache
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd state/public-research
+          test "$(git rev-parse HEAD)" = 30039f342690da7b4a9c34295105beee8eaee81e
+          fingerprint="$(sha256sum lean-toolchain lake-manifest.json | sha256sum | cut -d' ' -f1)"
+          echo "prefix=amrfvs-public-lake-v1-${RUNNER_OS}-${RUNNER_ARCH}-${ImageOS:-ubuntu}-${ImageVersion:-unknown}-$(git rev-parse HEAD)-$fingerprint-" >> "$GITHUB_OUTPUT"
+      - name: Restore previous project build artifacts
+        id: restore-build
+        uses: actions/cache/restore@v4
+        with:
+          path: state/public-research/.lake/build
+          key: ${{ steps.build-cache.outputs.prefix }}${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            ${{ steps.build-cache.outputs.prefix }}
+      - name: Restore pinned Mathlib dependencies
+        working-directory: state/public-research
+        run: lake exe cache get
+      - name: Build pinned public research library
+        id: research-build
+        run: python -m amrfvs.execution_controller build --input public-research --checkout state/public-research --output state/public-build --trusted --threads 4 --timeout 3600
+      - name: Save incremental public project build artifacts
+        if: always() && !cancelled() && steps.research-build.outcome != 'skipped' && steps.restore-build.outcome == 'success'
+        uses: actions/cache/save@v4
+        with:
+          path: state/public-research/.lake/build
+          key: ${{ steps.build-cache.outputs.prefix }}${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Verify shared local-field lemma and exact-type prerequisite candidates
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from amrfvs.mathematical_proof_agent import context, check
+          from amrfvs.semantic_formalizer import existing_goal
+          root=Path("state/public-research").resolve()
+          out=Path("state/local-field-prerequisites"); out.mkdir(parents=True,exist_ok=False)
+          ctx=context(root,"HilbertModularity",trusted=True)
+          helper="open Filter\nopen scoped ValuativeRel NumberField\n\nnamespace AMRFVSLocalField\ntheorem integerMap_local\n    {K L : Type*} [Field K] [Field L] [ValuativeRel K] [ValuativeRel L]\n    [UniformSpace K] [UniformSpace L] [IsUniformAddGroup K] [IsUniformAddGroup L]\n    [IsNonarchimedeanLocalField K] [IsNonarchimedeanLocalField L]\n    (f : K →+* L) (hf : Continuous f) :\n    IsLocalHom (IsNonarchimedeanLocalField.integerMap f hf) := by\n  letI : (Valued.v (R := K) (Γ₀ := ValuativeRel.ValueGroupWithZero K)).RankOne :=\n    Valuation.RankOne.ofRankLeOneStruct ValuativeRel.IsRankLeOne.nonempty.some\n  letI : (Valued.v (R := L) (Γ₀ := ValuativeRel.ValueGroupWithZero L)).RankOne :=\n    Valuation.RankOne.ofRankLeOneStruct ValuativeRel.IsRankLeOne.nonempty.some\n  letI : NormedField K := Valued.toNormedField K (ValuativeRel.ValueGroupWithZero K)\n  letI : NormedField L := Valued.toNormedField L (ValuativeRel.ValueGroupWithZero L)\n  constructor\n  intro a ha\n  by_contra h\n  have hv : ValuativeRel.valuation K (a : K) < 1 :=\n    (Valuation.Integer.not_isUnit_iff_valuation_lt_one (x := a)).mp h\n  have hn : ‖(a : K)‖ < 1 := Valued.toNormedField.norm_lt_one_iff.mpr hv\n  have ht : Tendsto (fun n : ℕ => (a : K) ^ n) atTop (nhds 0) :=\n    tendsto_pow_atTop_nhds_zero_of_norm_lt_one hn\n  have ht' : Tendsto (fun n : ℕ => (f (a : K)) ^ n) atTop (nhds 0) := by\n    have hcomp := (hf.tendsto 0).comp ht\n    change Tendsto (fun n : ℕ => f ((a : K) ^ n)) atTop (nhds (f 0)) at hcomp\n    simpa only [map_pow, map_zero] using hcomp\n  have hn' : ‖f (a : K)‖ < 1 := tendsto_pow_atTop_nhds_zero_iff_norm_lt_one.mp ht'\n  have hv' : ValuativeRel.valuation L (f (a : K)) < 1 :=\n    Valued.toNormedField.norm_lt_one_iff.mp hn'\n  have hnot : ¬ IsUnit (IsNonarchimedeanLocalField.integerMap f hf a) := by\n    apply Valuation.Integer.not_isUnit_iff_valuation_lt_one.mpr\n    simpa only [IsNonarchimedeanLocalField.coe_integerMap] using hv'\n  exact hnot ha\nend AMRFVSLocalField"
+          bodies={45:"  intro p inst m hm\n  letI : Fact p.Prime := inst\n  letI : IsNonarchimedeanLocalField (HilbertModularity.Cyclotomic.FullConductorCompletion p) :=\n    NumberField.isNonarchimedeanLocalField_padicCompletion\n      (HilbertModularity.Cyclotomic.cyclotomicField p)\n      (HilbertModularity.Cyclotomic.primeAboveConductor p) p\n  unfold HilbertModularity.Hypergeometric.chosenConductorNativeIntegerMap\n  exact AMRFVSLocalField.integerMap_local _ _\n",46:"  intro p inst\n  letI : Fact p.Prime := inst\n  letI : IsNonarchimedeanLocalField (HilbertModularity.Cyclotomic.RealCompletion p) :=\n    NumberField.isNonarchimedeanLocalField_padicCompletion\n      (HilbertModularity.Cyclotomic.realCyclotomicField p)\n      (HilbertModularity.Cyclotomic.realPrimeAboveConductor p) p\n  letI : IsNonarchimedeanLocalField (HilbertModularity.Cyclotomic.FullConductorCompletion p) :=\n    NumberField.isNonarchimedeanLocalField_padicCompletion\n      (HilbertModularity.Cyclotomic.cyclotomicField p)\n      (HilbertModularity.Cyclotomic.primeAboveConductor p) p\n  unfold HilbertModularity.Cyclotomic.realToFullConductorIntegerMap\n  exact AMRFVSLocalField.integerMap_local _ _\n"}
+          origins={45:"HilbertModularity.Hypergeometric.chosenConductorNativeIntegerMap_isLocalHom",46:"HilbertModularity.Cyclotomic.realToFullConductorIntegerMap_isLocalHom"}
+          helper_target="AMRFVSLocalField.integerMap_local"
+          def record(name, blocks, targets):
+              report=check(ctx,blocks,targets,trusted=True,timeout=240)
+              (out/(name+".json")).write_text(json.dumps(report,indent=2))
+              (out/(name+".lean")).write_text(report["compilation"]["source"])
+              print(json.dumps({"candidate":name,"accepted":report["accepted"],"diagnostics":report["diagnostics"]},ensure_ascii=False),flush=True)
+              return report["accepted"]
+          shared=record("shared-lemma",[helper],[helper_target])
+          accepted=[]
+          blocks=[helper]; targets=[helper_target]
+          if shared:
+              for n in (45,46):
+                  goal=existing_goal(origins[n],"documented prerequisite")
+                  block=goal["header"]+"\n"+bodies[n]
+                  if record("admission-"+str(n),[helper,block],[helper_target,goal["target"]]):
+                      accepted.append(n); blocks.append(block); targets.append(goal["target"])
+          combined=record("combined",blocks,targets) if accepted else False
+          result={"shared_lemma_strict":shared,"strict_exact_type_candidates":accepted if combined else [],"combined_replay":combined,"original_admissions_replaced":0,"manuscript_certified_count":0,"scope":"public benchmark only; no original theorem reuse"}
+          (out/"summary.json").write_text(json.dumps(result,indent=2))
+          print(json.dumps(result,indent=2))
+          if not combined or len(accepted)!=2: raise SystemExit(1)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: local-field-prerequisite-evidence
+          path: state/local-field-prerequisites/
+          retention-days: 14
+          if-no-files-found: warn

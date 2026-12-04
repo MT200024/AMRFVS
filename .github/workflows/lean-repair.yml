@@ -1,0 +1,98 @@
+name: AMRFVS real Lean infrastructure benchmarks
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'amrfvs/proof_repair.py'
+      - 'amrfvs/local_repair.py'
+      - 'amrfvs/research_controller.py'
+      - 'amrfvs/conjecture_search.py'
+      - 'amrfvs/proof_developer.py'
+      - 'tests/test_unified_research.py'
+      - 'amrfvs/standalone_lean.py'
+      - 'amrfvs/lean_lsp.py'
+      - 'amrfvs/kernel_checker.py'
+      - 'amrfvs/external_kernel.py'
+      - 'tests/test_next_batch.py'
+      - 'amrfvs/cost_controller.py'
+      - 'tests/test_research_infrastructure.py'
+      - 'amrfvs/lean_verifier.py'
+      - 'amrfvs/axiom_audit.py'
+      - 'amrfvs/error_analyzer.py'
+      - '.github/workflows/lean-repair.yml'
+permissions:
+  contents: read
+jobs:
+  real-lean:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        lean: ['v4.34.0', 'v4.36.0']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned elan and Lean
+        id: install
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          cd "$work"
+          curl --fail --silent --show-error --location --max-time 120 https://github.com/leanprover/elan/releases/download/v4.4.0/elan-x86_64-unknown-linux-gnu.tar.gz -o elan.tar.gz
+          tar xzf elan.tar.gz
+          ./elan-init -y --default-toolchain none --no-modify-path
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:${{ matrix.lean }}
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Run real proof-repair benchmark
+        shell: bash
+        run: |
+          set -o pipefail
+          python -m amrfvs.proof_repair --toolchain leanprover/lean4:${{ matrix.lean }} --timeout 300 | tee repair-report.json
+      - name: Run real LSP proof state benchmark
+        if: steps.install.outcome == 'success' && !cancelled()
+        shell: bash
+        run: |
+          set -o pipefail
+          python -m amrfvs.lean_lsp --toolchain leanprover/lean4:${{ matrix.lean }} --timeout 120 | tee lsp-report.json
+      - name: Run fresh kernel replay benchmark
+        if: steps.install.outcome == 'success' && !cancelled()
+        shell: bash
+        run: |
+          set -o pipefail
+          python -m amrfvs.kernel_checker --toolchain leanprover/lean4:${{ matrix.lean }} --timeout 300 | tee kernel-report.json
+      - name: Run independent Nanoda kernel benchmark
+        if: matrix.lean == 'v4.36.0' && steps.install.outcome == 'success' && !cancelled()
+        shell: bash
+        run: |
+          set -o pipefail
+          python -m amrfvs.external_kernel --timeout 300 | tee external-kernel-report.json
+      - name: Unified controller live local benchmark
+        if: matrix.lean == 'v4.36.0' && steps.install.outcome == 'success' && !cancelled()
+        shell: bash
+        run: |
+          python -m amrfvs.research_controller demo --output state/runs --run-id integration --toolchain leanprover/lean4:v4.36.0 --timeout 300
+      - name: Reusable proof repair on Lean 4.34
+        if: matrix.lean == 'v4.34.0' && steps.install.outcome == 'success' && !cancelled()
+        shell: bash
+        run: |
+          python -m amrfvs.local_repair --toolchain leanprover/lean4:v4.34.0 --timeout 120
+      - name: Run offline budget simulation
+        if: steps.install.outcome == 'success' && !cancelled()
+        run: python -m amrfvs.cost_controller smoke
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: public-infrastructure-reports-${{ matrix.lean }}
+          path: |
+            repair-report.json
+            lsp-report.json
+            kernel-report.json
+            external-kernel-report.json
+            state/runs/integration/
+          if-no-files-found: ignore

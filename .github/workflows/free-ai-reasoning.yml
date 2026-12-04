@@ -1,0 +1,383 @@
+name: AMRFVS free AI reasoning
+on:
+  pull_request:
+    paths:
+      - 'amrfvs/free_reasoning.py'
+      - 'amrfvs/free_provider_policy.py'
+      - '.github/workflows/free-ai-reasoning.yml'
+  push:
+    branches: [development-v0.3]
+    paths:
+      - 'config/free-reasoning-activation.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  adapter-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test safe proof plans, free-account gates and provider requests
+        run: |
+          python - <<'PY'
+          import json, os
+          from unittest.mock import patch
+          from amrfvs.free_reasoning import *
+          plan={"steps":[{"op":"exact","names":["Nat.add_zero"]}]}
+          assert render(plan,"smoke")=="  exact @Nat.add_zero\n"
+          for bad in [{"steps":[{"op":"exact","names":["sorry"]}]},{"steps":[{"op":"exact","names":["Foo\n#eval 1"]}]},{"steps":[{"op":"run_tac"}]},{"steps":[{"op":"exact","names":[TASKS["smooth"]["origin"]]}]}]:
+              try: render(bad,"smooth")
+              except ValueError: pass
+              else: raise AssertionError("Unsafe plan admitted")
+          with patch.dict(os.environ,{},clear=True):
+              try: make_request("groq","smoke")
+              except ValueError: pass
+              else: raise AssertionError("Unapproved dispatch")
+          with patch.dict(os.environ,{"AMRFVS_FREE_REASONING_ENABLED":"true","AMRFVS_GROQ_FREE_ACCOUNT":"true","AMRFVS_GEMINI_FREE_ACCOUNT":"true","AMRFVS_OPENROUTER_FREE_ACCOUNT":"true","GROQ_API_KEY":"mock","GEMINI_API_KEY":"mock","OPENROUTER_API_KEY":"mock"},clear=True):
+              for provider in PROVIDERS:
+                  req=make_request(provider,"smoke")
+                  assert req.full_url==PROVIDERS[provider][0]
+                  assert req.get_method()=="POST"
+                  payload=json.loads(req.data)
+                  assert "tools" not in payload
+                  if provider=="openrouter":
+                      assert payload["model"]=="openrouter/free" and payload["provider"]["max_price"]["prompt"]==0 and payload["provider"]["max_price"]["completion"]==0
+                  if provider=="groq": assert payload["service_tier"]=="default"
+          import tempfile
+          with tempfile.TemporaryDirectory() as tmp:
+              file=Path(tmp)/"retained.json"
+              file.write_text(json.dumps({"schema":1,"benchmark_revision":BENCHMARK_REV,"plans":[{"provider":"gemini","task":"smoke","origin":"Nat.add_zero","plan":plan}]}))
+              assert len(load_retained(file))==1
+              file.write_text(json.dumps({"schema":1,"benchmark_revision":"wrong","plans":[]}))
+              assert load_retained(file)==[]
+          from amrfvs import free_provider_policy as policy
+          test={"data":[{"id":"test/model:free","pricing":{"prompt":"0","completion":"0","request":"0"},"architecture":{"input_modalities":["text"],"output_modalities":["text"]},"context_length":8000},{"id":"test/paid:free","pricing":{"prompt":"0","completion":"0.01"},"architecture":{"input_modalities":["text"],"output_modalities":["text"]},"context_length":8000}]}
+          assert policy.free_models(test)==["test/model:free"]
+          assert not policy.zero(None)
+          with patch.dict(os.environ,{"AMRFVS_FREE_REASONING_ENABLED":"true","AMRFVS_GEMINI_FREE_ACCOUNT":"true","GEMINI_API_KEY":"mock"},clear=True):
+              assert "gemini-3.5-flash-lite:generateContent" in make_request("gemini","smoke",selected_model="gemini-3.5-flash-lite").full_url
+              try: make_request("gemini","smoke",selected_model="unknown-paid-model")
+              except ValueError: pass
+              else: raise AssertionError("Unreviewed model admitted")
+          print("Offline adapter policy tests passed; no provider contacted.")
+          PY
+  generate_gemini:
+    needs: adapter-tests
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/development-v0.3' && vars.AMRFVS_FREE_REASONING_ENABLED == 'true'
+    concurrency:
+      group: amrfvs-ai-generate-gemini-${{ github.ref }}
+      cancel-in-progress: false
+    outputs:
+      candidate_count: ${{ steps.proposals.outputs.candidate_count }}
+    environment: ai-reasoning
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Read explicit activation selection
+        id: activation
+        run: |
+          python - <<'PY'
+          import json, os
+          cfg=json.load(open("config/free-reasoning-activation.json"))
+          selected=cfg.get("requested_providers",[cfg.get("requested_provider")])
+          assert isinstance(selected,list) and selected and set(selected)<={"gemini","openrouter","groq"}
+          assert cfg.get("public_benchmark_only") is True and cfg.get("paid_fallback") is False
+          with open(os.environ["GITHUB_OUTPUT"],"a") as f:
+              f.write("selected="+str("gemini" in selected).lower()+"\n")
+          PY
+      - name: Restore gemini cooldown and local budget
+        if: steps.activation.outputs.selected == 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: state/provider-budget.json
+          key: amrfvs-provider-budget-v1-gemini-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            amrfvs-provider-budget-v1-gemini-
+      - name: Generate gemini public proof plans
+        if: steps.activation.outputs.selected == 'true'
+        id: proposals
+        env:
+          AMRFVS_FREE_REASONING_ENABLED: 'true'
+          AMRFVS_GEMINI_FREE_ACCOUNT: ${{ vars.AMRFVS_GEMINI_FREE_ACCOUNT }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          set -euo pipefail
+          python -m amrfvs.free_reasoning collect --output state/ai-proposals --public-only --provider gemini --state state/provider-budget.json
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          rows=json.loads(Path("state/ai-proposals/proposals.json").read_text())["attempts"]
+          count=sum(r.get("status")=="candidate" for r in rows)
+          with open(os.environ["GITHUB_OUTPUT"],"a") as f:
+              f.write(f"candidate_count={count}\n")
+          PY
+      - name: Preserve gemini cooldown and local budget
+        if: always() && steps.activation.outputs.selected == 'true' && hashFiles('state/provider-budget.json') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: state/provider-budget.json
+          key: amrfvs-provider-budget-v1-gemini-${{ github.run_id }}-${{ github.run_attempt }}
+      - uses: actions/upload-artifact@v4
+        if: steps.activation.outputs.selected == 'true'
+        with:
+          name: free-ai-proposals-gemini
+          path: state/ai-proposals/proposals.json
+          retention-days: 14
+  verify_gemini:
+    needs: generate_gemini
+    if: needs.generate_gemini.outputs.candidate_count != '' && needs.generate_gemini.outputs.candidate_count != '0'
+    concurrency:
+      group: amrfvs-ai-verify-gemini-${{ github.ref }}
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 95
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: free-ai-proposals-gemini
+          path: state/ai-proposals
+      - name: Restore previously verified structured plans
+        uses: actions/cache/restore@v4
+        with:
+          path: state/ai-retained/retained-plans.json
+          key: amrfvs-ai-plan-v1-gemini-30039f342690da7b4a9c34295105beee8eaee81e-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            amrfvs-ai-plan-v1-gemini-30039f342690da7b4a9c34295105beee8eaee81e-
+      - name: Install pinned Lean
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          cd "$work"
+          curl --fail --silent --show-error --location --retry 2 --max-time 120 https://github.com/leanprover/elan/releases/download/v4.4.0/elan-x86_64-unknown-linux-gnu.tar.gz -o elan.tar.gz
+          tar xzf elan.tar.gz
+          ./elan-init -y --default-toolchain none --no-modify-path
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.34.0
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Checkout fixed public research revision
+        run: |
+          git clone --no-checkout https://github.com/MT200024/hilbert-modularity-paper-i-.git state/public-research
+          git -C state/public-research checkout --detach 30039f342690da7b4a9c34295105beee8eaee81e
+      - name: Identify exact public build cache scope
+        id: build-cache
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd state/public-research
+          test "$(git rev-parse HEAD)" = 30039f342690da7b4a9c34295105beee8eaee81e
+          fingerprint="$(sha256sum lean-toolchain lake-manifest.json | sha256sum | cut -d' ' -f1)"
+          echo "prefix=amrfvs-public-lake-v1-${RUNNER_OS}-${RUNNER_ARCH}-${ImageOS:-ubuntu}-${ImageVersion:-unknown}-$(git rev-parse HEAD)-$fingerprint-" >> "$GITHUB_OUTPUT"
+      - name: Restore previous project build artifacts
+        id: restore-build
+        uses: actions/cache/restore@v4
+        with:
+          path: state/public-research/.lake/build
+          key: ${{ steps.build-cache.outputs.prefix }}${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            ${{ steps.build-cache.outputs.prefix }}
+      - name: Restore pinned Mathlib dependencies
+        working-directory: state/public-research
+        run: lake exe cache get
+      - name: Build pinned public research library
+        id: research-build
+        run: python -m amrfvs.execution_controller build --input public-research --checkout state/public-research --output state/public-build --trusted --threads 4 --timeout 3600
+      - name: Save incremental public project build artifacts
+        if: always() && !cancelled() && steps.research-build.outcome != 'skipped' && steps.restore-build.outcome == 'success'
+        uses: actions/cache/save@v4
+        with:
+          path: state/public-research/.lake/build
+          key: ${{ steps.build-cache.outputs.prefix }}${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Strictly replay validated proposals without provider credentials
+        run: python -m amrfvs.free_reasoning replay --checkout state/public-research --proposals state/ai-proposals/proposals.json --output state/ai-verification --trusted --retained state/ai-retained/retained-plans.json
+      - name: Preserve strict-replayed plan records
+        if: success() && hashFiles('state/ai-verification/retained-plans.json') != ''
+        run: |
+          mkdir -p state/ai-retained
+          cp state/ai-verification/retained-plans.json state/ai-retained/retained-plans.json
+      - uses: actions/cache/save@v4
+        if: success() && hashFiles('state/ai-verification/retained-plans.json') != ''
+        with:
+          path: state/ai-retained/retained-plans.json
+          key: amrfvs-ai-plan-v1-gemini-30039f342690da7b4a9c34295105beee8eaee81e-${{ github.run_id }}-${{ github.run_attempt }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: free-ai-verified-results-gemini
+          path: state/ai-verification/
+          if-no-files-found: warn
+          retention-days: 30
+  generate_openrouter:
+    needs: adapter-tests
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/development-v0.3' && vars.AMRFVS_FREE_REASONING_ENABLED == 'true'
+    concurrency:
+      group: amrfvs-ai-generate-openrouter-${{ github.ref }}
+      cancel-in-progress: false
+    outputs:
+      candidate_count: ${{ steps.proposals.outputs.candidate_count }}
+    environment: ai-reasoning
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Read explicit activation selection
+        id: activation
+        run: |
+          python - <<'PY'
+          import json, os
+          cfg=json.load(open("config/free-reasoning-activation.json"))
+          selected=cfg.get("requested_providers",[cfg.get("requested_provider")])
+          assert isinstance(selected,list) and selected and set(selected)<={"gemini","openrouter","groq"}
+          assert cfg.get("public_benchmark_only") is True and cfg.get("paid_fallback") is False
+          with open(os.environ["GITHUB_OUTPUT"],"a") as f:
+              f.write("selected="+str("openrouter" in selected).lower()+"\n")
+          PY
+      - name: Restore openrouter cooldown and local budget
+        if: steps.activation.outputs.selected == 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: state/provider-budget.json
+          key: amrfvs-provider-budget-v1-openrouter-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            amrfvs-provider-budget-v1-openrouter-
+      - name: Generate openrouter public proof plans
+        if: steps.activation.outputs.selected == 'true'
+        id: proposals
+        env:
+          AMRFVS_FREE_REASONING_ENABLED: 'true'
+          AMRFVS_OPENROUTER_FREE_ACCOUNT: ${{ vars.AMRFVS_OPENROUTER_FREE_ACCOUNT }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: |
+          set -euo pipefail
+          python -m amrfvs.free_reasoning collect --output state/ai-proposals --public-only --provider openrouter --state state/provider-budget.json
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          rows=json.loads(Path("state/ai-proposals/proposals.json").read_text())["attempts"]
+          count=sum(r.get("status")=="candidate" for r in rows)
+          with open(os.environ["GITHUB_OUTPUT"],"a") as f:
+              f.write(f"candidate_count={count}\n")
+          PY
+      - name: Preserve openrouter cooldown and local budget
+        if: always() && steps.activation.outputs.selected == 'true' && hashFiles('state/provider-budget.json') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: state/provider-budget.json
+          key: amrfvs-provider-budget-v1-openrouter-${{ github.run_id }}-${{ github.run_attempt }}
+      - uses: actions/upload-artifact@v4
+        if: steps.activation.outputs.selected == 'true'
+        with:
+          name: free-ai-proposals-openrouter
+          path: state/ai-proposals/proposals.json
+          retention-days: 14
+  verify_openrouter:
+    needs: generate_openrouter
+    if: needs.generate_openrouter.outputs.candidate_count != '' && needs.generate_openrouter.outputs.candidate_count != '0'
+    concurrency:
+      group: amrfvs-ai-verify-openrouter-${{ github.ref }}
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 95
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: free-ai-proposals-openrouter
+          path: state/ai-proposals
+      - name: Restore previously verified structured plans
+        uses: actions/cache/restore@v4
+        with:
+          path: state/ai-retained/retained-plans.json
+          key: amrfvs-ai-plan-v1-openrouter-30039f342690da7b4a9c34295105beee8eaee81e-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            amrfvs-ai-plan-v1-openrouter-30039f342690da7b4a9c34295105beee8eaee81e-
+      - name: Install pinned Lean
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          cd "$work"
+          curl --fail --silent --show-error --location --retry 2 --max-time 120 https://github.com/leanprover/elan/releases/download/v4.4.0/elan-x86_64-unknown-linux-gnu.tar.gz -o elan.tar.gz
+          tar xzf elan.tar.gz
+          ./elan-init -y --default-toolchain none --no-modify-path
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.34.0
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Checkout fixed public research revision
+        run: |
+          git clone --no-checkout https://github.com/MT200024/hilbert-modularity-paper-i-.git state/public-research
+          git -C state/public-research checkout --detach 30039f342690da7b4a9c34295105beee8eaee81e
+      - name: Identify exact public build cache scope
+        id: build-cache
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd state/public-research
+          test "$(git rev-parse HEAD)" = 30039f342690da7b4a9c34295105beee8eaee81e
+          fingerprint="$(sha256sum lean-toolchain lake-manifest.json | sha256sum | cut -d' ' -f1)"
+          echo "prefix=amrfvs-public-lake-v1-${RUNNER_OS}-${RUNNER_ARCH}-${ImageOS:-ubuntu}-${ImageVersion:-unknown}-$(git rev-parse HEAD)-$fingerprint-" >> "$GITHUB_OUTPUT"
+      - name: Restore previous project build artifacts
+        id: restore-build
+        uses: actions/cache/restore@v4
+        with:
+          path: state/public-research/.lake/build
+          key: ${{ steps.build-cache.outputs.prefix }}${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            ${{ steps.build-cache.outputs.prefix }}
+      - name: Restore pinned Mathlib dependencies
+        working-directory: state/public-research
+        run: lake exe cache get
+      - name: Build pinned public research library
+        id: research-build
+        run: python -m amrfvs.execution_controller build --input public-research --checkout state/public-research --output state/public-build --trusted --threads 4 --timeout 3600
+      - name: Save incremental public project build artifacts
+        if: always() && !cancelled() && steps.research-build.outcome != 'skipped' && steps.restore-build.outcome == 'success'
+        uses: actions/cache/save@v4
+        with:
+          path: state/public-research/.lake/build
+          key: ${{ steps.build-cache.outputs.prefix }}${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Strictly replay validated proposals without provider credentials
+        run: python -m amrfvs.free_reasoning replay --checkout state/public-research --proposals state/ai-proposals/proposals.json --output state/ai-verification --trusted --retained state/ai-retained/retained-plans.json
+      - name: Preserve strict-replayed plan records
+        if: success() && hashFiles('state/ai-verification/retained-plans.json') != ''
+        run: |
+          mkdir -p state/ai-retained
+          cp state/ai-verification/retained-plans.json state/ai-retained/retained-plans.json
+      - uses: actions/cache/save@v4
+        if: success() && hashFiles('state/ai-verification/retained-plans.json') != ''
+        with:
+          path: state/ai-retained/retained-plans.json
+          key: amrfvs-ai-plan-v1-openrouter-30039f342690da7b4a9c34295105beee8eaee81e-${{ github.run_id }}-${{ github.run_attempt }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: free-ai-verified-results-openrouter
+          path: state/ai-verification/
+          if-no-files-found: warn
+          retention-days: 30
