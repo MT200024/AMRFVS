@@ -10,14 +10,14 @@
   },
   "manuscript_certified_count": 0,
   "provider_calls": 0,
-  "queued_declarations": 60,
+  "queued_declarations": 58,
   "regression_fixtures_passed": 0,
-  "run_id": "47305040424",
+  "run_id": "47306713700",
   "schema": 1,
-  "source_revision": "6365182429ac45e48f0a05a1d674030dd528fa34",
+  "source_revision": "ddaba8b356d74565bcb2cbf4d8a5a3dee7dced40",
   "strictly_audited_declarations": 57,
   "task_counts": {
-    "strategies_exhausted": 3,
+    "strategies_exhausted": 1,
     "strict_pass": 29
   },
   "tasks": {
@@ -80,12 +80,6 @@
         "AppellFF.character_minus_one_nonzero"
       ],
       "status": "strict_pass"
-    },
-    "character-orthogonality": {
-      "names": [
-        "AppellFF.character_orthogonality"
-      ],
-      "status": "strategies_exhausted"
     },
     "character-sign-inverse": {
       "names": [
@@ -187,15 +181,9 @@
       ],
       "status": "strict_pass"
     },
-    "prop31-connection": {
+    "prop31-cancellation": {
       "names": [
-        "AppellFF.manuscript_prop_3_1_ii"
-      ],
-      "status": "strategies_exhausted"
-    },
-    "prop31-pfaff": {
-      "names": [
-        "AppellFF.manuscript_prop_3_1_i"
+        "AppellFF.manuscript_prop_3_1_iii"
       ],
       "status": "strategies_exhausted"
     },

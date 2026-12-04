@@ -1,14 +1,10 @@
 {
-  "campaigns_completed": 11,
+  "campaigns_completed": 12,
   "handoff": {
-    "automatic_dispatch": true,
-    "next_tasks": [
-      "prop31-cancellation"
-    ],
-    "remaining_unattempted": [
-      "prop31-cancellation"
-    ],
-    "status": "ready"
+    "automatic_dispatch": false,
+    "next_tasks": [],
+    "remaining_unattempted": [],
+    "status": "needs_new_reviewed_obligations"
   },
   "history": [
     {
@@ -109,18 +105,26 @@
       ],
       "source_revision": "6365182429ac45e48f0a05a1d674030dd528fa34",
       "strict_pass": 0
+    },
+    {
+      "run_id": "47306713700",
+      "selected": [
+        "prop31-cancellation"
+      ],
+      "source_revision": "ddaba8b356d74565bcb2cbf4d8a5a3dee7dced40",
+      "strict_pass": 0
     }
   ],
   "manuscript_certified_count": 0,
   "plan_sha256": "23cc4451f166452c2b9a78c25e9f5a7b505179c9de27f6b946b7ef6c9efe15fc",
   "previous_plan_sha256": "bf0416c50e32458bff13f8b1f876e44ffcb9f26082fda9c543f636dc39fb747d",
   "project": "appell-finite-fields",
-  "run_id": "47305040424",
+  "run_id": "47306713700",
   "schema": 1,
-  "source_revision": "6365182429ac45e48f0a05a1d674030dd528fa34",
+  "source_revision": "ddaba8b356d74565bcb2cbf4d8a5a3dee7dced40",
   "strictly_audited_declarations": 57,
   "task_counts": {
-    "strategies_exhausted": 4,
+    "strategies_exhausted": 5,
     "strict_pass": 18
   },
   "tasks": {
@@ -377,6 +381,39 @@
       "module": "AppellFF.AutoPrimeTraceFormula",
       "statement_sha256": "79b2317068fb903922dfb5a5b26e18cdcf77b8f6ab1f064a602659b14c9f8c85",
       "status": "strict_pass"
+    },
+    "prop31-cancellation": {
+      "attempts": [
+        {
+          "body_sha256": "6a00bc3d75c0c235f85c96cc56750e5b9df58eeab1737bcddf50fd8fa43c9b7c",
+          "diagnostic_kind": "unsolved_goals",
+          "status": "failed",
+          "strategy": "reviewed-strategy-1"
+        },
+        {
+          "body_sha256": "aed9f7cc64fceec211412f929ead27ebf12fdac259997a84f9ccab78c22ee2aa",
+          "diagnostic_kind": "unsolved_goals",
+          "status": "failed",
+          "strategy": "decompose-using-AppellFF.mcCarthy2_greene_comparison"
+        },
+        {
+          "body_sha256": "a1af9a698c1236035c4b60693916b179a50e19609c66bca5074469d42af22fe0",
+          "diagnostic_kind": "unsolved_goals",
+          "status": "failed",
+          "strategy": "decompose-local-goals"
+        },
+        {
+          "body_sha256": "6da6feb673643cb5e2697efb05711db62dbe7f61eb1e1ae3b0d41c8d26ab73f2",
+          "diagnostic_kind": "unsolved_goals",
+          "status": "failed",
+          "strategy": "goal-directed-mathlib-search"
+        }
+      ],
+      "declaration": "AppellFF.manuscript_prop_3_1_iii",
+      "fixture": false,
+      "module": "AppellFF.AutoProp31Cancellation",
+      "statement_sha256": "f0e93a99c2b780a492019f06c67712b7b28ab5c313d10405cead7be416d48726",
+      "status": "strategies_exhausted"
     },
     "prop31-connection": {
       "attempts": [

@@ -8,62 +8,23 @@
     "reason": "No eligible untried strategy in this bounded manifest; no default-branch dispatch entry point authorized",
     "status": "strategies_exhausted_or_blocked"
   },
-  "manifest_sha256": "92dd591000ac1bf88d903ca0c74b95ba5097d316182ceed76a686c29ebb3ef46",
+  "manifest_sha256": "352a3eebce47f74833684496b7bb2a5854359b1bdf621e9791e9af3c55bb0331",
   "manuscript_certified_count": 0,
   "provider_calls": 0,
-  "queued_declarations": 60,
+  "queued_declarations": 58,
   "regression_fixtures_passed": 0,
-  "run_id": "47305040424",
+  "run_id": "47306713700",
   "schema": 1,
-  "source_revision": "6365182429ac45e48f0a05a1d674030dd528fa34",
+  "source_revision": "ddaba8b356d74565bcb2cbf4d8a5a3dee7dced40",
   "strictly_audited_declarations": 57,
   "task_counts": {
-    "strategies_exhausted": 3
+    "strategies_exhausted": 1
   },
   "tasks": {
-    "character-orthogonality": {
+    "prop31-cancellation": {
       "attempts": [
         {
-          "body_sha256": "462d44ddfe9ef1593bf2b61b406bbd57bad112ebf0a8f9beaca73b08e373917b",
-          "diagnostic_kind": "missing_instance",
-          "status": "failed",
-          "strategy": "reviewed-strategy-1"
-        },
-        {
-          "body_sha256": "f79c066ec7d4fed99e879d0b2f045633f91ac5772b4b0a8a306e808a882bfb1f",
-          "diagnostic_kind": "missing_instance",
-          "status": "failed",
-          "strategy": "decompose-using-AppellFF.character_cardinality_complex"
-        },
-        {
-          "body_sha256": "f4a9c982d41e957b6481cac28073347bcfaca2483fd55111bc1b669818ff8c63",
-          "diagnostic_kind": "missing_instance",
-          "status": "failed",
-          "strategy": "decompose-using-MulChar.sum_eq_zero_of_ne_one"
-        },
-        {
-          "body_sha256": "6da6feb673643cb5e2697efb05711db62dbe7f61eb1e1ae3b0d41c8d26ab73f2",
-          "diagnostic_kind": "missing_instance",
-          "status": "failed",
-          "strategy": "goal-directed-mathlib-search"
-        },
-        {
-          "body_sha256": "9563a4b0b0e0e2c51272d99f4ea551bc0088c40d91ebfbc5ac74a40f77aba441",
-          "diagnostic_kind": "missing_instance",
-          "status": "failed",
-          "strategy": "knowledge-AUDITED_LEMMA_1"
-        }
-      ],
-      "declaration": "AppellFF.character_orthogonality",
-      "fixture": false,
-      "module": "AppellFF.AutoCharOrthogonality",
-      "statement_sha256": "f3bbe160816566dc29a5f8cf2514d2cd423910dbb9cdf042aa38374a20d058bb",
-      "status": "strategies_exhausted"
-    },
-    "prop31-connection": {
-      "attempts": [
-        {
-          "body_sha256": "b5929f70fa9ba9365b12e4ce01dccab8d393413ecd8a07b1e8e672d7f5f4d399",
+          "body_sha256": "6a00bc3d75c0c235f85c96cc56750e5b9df58eeab1737bcddf50fd8fa43c9b7c",
           "diagnostic_kind": "unsolved_goals",
           "status": "failed",
           "strategy": "reviewed-strategy-1"
@@ -87,43 +48,10 @@
           "strategy": "goal-directed-mathlib-search"
         }
       ],
-      "declaration": "AppellFF.manuscript_prop_3_1_ii",
+      "declaration": "AppellFF.manuscript_prop_3_1_iii",
       "fixture": false,
-      "module": "AppellFF.AutoProp31Connection",
-      "statement_sha256": "4fc36f7b1917980dd04568d56b8d06d06cf41b1a6049033bc1d26ab9cac39ad8",
-      "status": "strategies_exhausted"
-    },
-    "prop31-pfaff": {
-      "attempts": [
-        {
-          "body_sha256": "44aff04a335d9862119c38bf43d30fbd86c2b001e71d9c9fd06689cfb81ec98c",
-          "diagnostic_kind": "unsolved_goals",
-          "status": "failed",
-          "strategy": "reviewed-strategy-1"
-        },
-        {
-          "body_sha256": "aed9f7cc64fceec211412f929ead27ebf12fdac259997a84f9ccab78c22ee2aa",
-          "diagnostic_kind": "unsolved_goals",
-          "status": "failed",
-          "strategy": "decompose-using-AppellFF.mcCarthy2_greene_comparison"
-        },
-        {
-          "body_sha256": "a1af9a698c1236035c4b60693916b179a50e19609c66bca5074469d42af22fe0",
-          "diagnostic_kind": "unsolved_goals",
-          "status": "failed",
-          "strategy": "decompose-local-goals"
-        },
-        {
-          "body_sha256": "6da6feb673643cb5e2697efb05711db62dbe7f61eb1e1ae3b0d41c8d26ab73f2",
-          "diagnostic_kind": "unsolved_goals",
-          "status": "failed",
-          "strategy": "goal-directed-mathlib-search"
-        }
-      ],
-      "declaration": "AppellFF.manuscript_prop_3_1_i",
-      "fixture": false,
-      "module": "AppellFF.AutoProp31Pfaff",
-      "statement_sha256": "c443a6df14906f5af803237908958478d7f81d60bedf2bed7b3e4ee8793992c0",
+      "module": "AppellFF.AutoProp31Cancellation",
+      "statement_sha256": "f0e93a99c2b780a492019f06c67712b7b28ab5c313d10405cead7be416d48726",
       "status": "strategies_exhausted"
     }
   }
