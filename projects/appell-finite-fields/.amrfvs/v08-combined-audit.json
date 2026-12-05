@@ -1,0 +1,290 @@
+{
+  "axioms": {
+    "AppellFF.appell1": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "AppellFF.appell1_zero_left": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "AppellFF.appell1_zero_right": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "AppellFF.appell2": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "AppellFF.appell2_zero_left": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "AppellFF.appell2_zero_right": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "AppellFF.appell3": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "AppellFF.appell3_zero_left": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "AppellFF.appell3_zero_right": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "AppellFF.appell4": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "AppellFF.appell4_zero_left": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "AppellFF.appell4_zero_right": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "AppellFF.binom": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "AppellFF.binom_diag_eq_lower": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "AppellFF.binom_gauss_nontrivial": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "AppellFF.binom_nontrivial_diagonal": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "AppellFF.binom_nonzero_of_ne": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "AppellFF.binom_trivial_lower": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "AppellFF.binom_trivial_trivial": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "AppellFF.charDelta": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "AppellFF.character_cardinality": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "AppellFF.character_cardinality_complex": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "AppellFF.character_minus_one_inverse": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "AppellFF.character_minus_one_nonzero": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "AppellFF.character_neg_one_sq": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "AppellFF.fieldDelta": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "AppellFF.g": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "AppellFF.gauss_jacobi_product": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "AppellFF.gauss_nonzero": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "AppellFF.gauss_ratio_self": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "AppellFF.gauss_reflection": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "AppellFF.greene_mccarthy_general": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "AppellFF.inverse_additive_product": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "AppellFF.j": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "AppellFF.jacobi_comm": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "AppellFF.jacobi_gauss_complete": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "AppellFF.jacobi_inverse": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "AppellFF.jacobi_nontrivial_product": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "AppellFF.jacobi_one_nontrivial": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "AppellFF.jacobi_one_one": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "AppellFF.manuscript_lemma_2_1": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "AppellFF.manuscript_lemma_2_2": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "AppellFF.mcCarthy2": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "AppellFF.mcCarthy2_greene_comparison": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "AppellFF.mcCarthy2_swap": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "AppellFF.mcCarthy2_zero": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "AppellFF.normalized_binom_product": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "AppellFF.normalized_shifted_binom": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "AppellFF.prime_field_trace_formula": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "AppellFF.q": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "AppellFF.q_ne_zero": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "AppellFF.shifted_binom_pair": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "AppellFF.shifted_binom_top": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "AppellFF.shifted_binom_top_rescale": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "AppellFF.sum_nontrivial_character": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "AppellFF.trace_char_nontrivial": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "AppellFF.trivial_gauss": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ]
+  },
+  "status": "passed"
+}

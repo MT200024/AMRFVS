@@ -1,0 +1,168 @@
+{
+  "accepted_this_round": [],
+  "authorized_additional_spend_usd": 0,
+  "combined_audit": "passed",
+  "eligible_next": [
+    "character-orthogonality",
+    "prop31-cancellation",
+    "prop31-pfaff",
+    "prop31-connection"
+  ],
+  "engine_revision": "32c49646192f2908a7803da0543ff5adde415243",
+  "handoff": "ready",
+  "knowledge": {
+    "character-orthogonality": {
+      "candidate_hits": 24,
+      "query": "MulChar Duality exists_apply_ne_one_of_hasEnoughRootsOfUnity",
+      "separation_lemma_audit": "passed"
+    },
+    "prop31-cancellation": {
+      "candidate_hits": 24,
+      "query": "MulChar sum_eq_zero_of_ne_one"
+    },
+    "prop31-connection": {
+      "candidate_hits": 24,
+      "query": "MulChar sum_eq_zero_of_ne_one"
+    },
+    "prop31-pfaff": {
+      "candidate_hits": 24,
+      "query": "MulChar sum_eq_zero_of_ne_one"
+    }
+  },
+  "manuscript_certified_count": 0,
+  "new_strict_proofs": 0,
+  "project": "appell-finite-fields",
+  "provider_receipts": [
+    {
+      "agent": "gemini",
+      "calls": 1,
+      "model": "gemini-3.8-flash",
+      "plan": "CASE_ONE SEPARATE REINDEX_EXPLICIT CANCEL_NONONE",
+      "status": "accepted_plan"
+    },
+    {
+      "agent": "openrouter",
+      "calls": 1,
+      "category": "output_token_limit",
+      "status": "unusable_response"
+    }
+  ],
+  "provider_scope": "public_standard_identity_only",
+  "remaining": [
+    "character-orthogonality",
+    "prop31-cancellation",
+    "prop31-pfaff",
+    "prop31-connection"
+  ],
+  "round": 1,
+  "run_id": "47484687734",
+  "schema": 1,
+  "source_revision": "2542fa55a5db9ab8da29cc42cd099a8bba7f0e5b",
+  "strictly_audited_declarations": 57,
+  "tasks": {
+    "character-orthogonality": {
+      "attempts": [
+        {
+          "body_sha256": "947d6ae39f8e8a0c33c454f4ebb3ed19f1ba2936ff4de7f070b345ab492c7d8c",
+          "diagnostic_kind": "missing_instance",
+          "status": "failed",
+          "strategy": "ai-gemini"
+        },
+        {
+          "body_sha256": "f79c066ec7d4fed99e879d0b2f045633f91ac5772b4b0a8a306e808a882bfb1f",
+          "diagnostic_kind": "missing_instance",
+          "status": "failed",
+          "strategy": "decompose-using-AppellFF.character_cardinality_complex"
+        },
+        {
+          "body_sha256": "6da6feb673643cb5e2697efb05711db62dbe7f61eb1e1ae3b0d41c8d26ab73f2",
+          "diagnostic_kind": "missing_instance",
+          "status": "failed",
+          "strategy": "goal-directed-mathlib-search"
+        }
+      ],
+      "declaration": "AppellFF.character_orthogonality",
+      "module": "AppellFF.AutoCharOrthogonality",
+      "statement_sha256": "f3bbe160816566dc29a5f8cf2514d2cd423910dbb9cdf042aa38374a20d058bb",
+      "status": "retry_pending"
+    },
+    "prop31-cancellation": {
+      "attempts": [
+        {
+          "body_sha256": "6a00bc3d75c0c235f85c96cc56750e5b9df58eeab1737bcddf50fd8fa43c9b7c",
+          "diagnostic_kind": "unsolved_goals",
+          "status": "failed",
+          "strategy": "reviewed"
+        },
+        {
+          "body_sha256": "aed9f7cc64fceec211412f929ead27ebf12fdac259997a84f9ccab78c22ee2aa",
+          "diagnostic_kind": "unsolved_goals",
+          "status": "failed",
+          "strategy": "decompose-using-AppellFF.mcCarthy2_greene_comparison"
+        },
+        {
+          "body_sha256": "a1af9a698c1236035c4b60693916b179a50e19609c66bca5074469d42af22fe0",
+          "diagnostic_kind": "unsolved_goals",
+          "status": "failed",
+          "strategy": "decompose-local-goals"
+        }
+      ],
+      "declaration": "AppellFF.manuscript_prop_3_1_iii",
+      "module": "AppellFF.AutoProp31Cancellation",
+      "statement_sha256": "f0e93a99c2b780a492019f06c67712b7b28ab5c313d10405cead7be416d48726",
+      "status": "retry_pending"
+    },
+    "prop31-connection": {
+      "attempts": [
+        {
+          "body_sha256": "b5929f70fa9ba9365b12e4ce01dccab8d393413ecd8a07b1e8e672d7f5f4d399",
+          "diagnostic_kind": "unsolved_goals",
+          "status": "failed",
+          "strategy": "reviewed"
+        },
+        {
+          "body_sha256": "aed9f7cc64fceec211412f929ead27ebf12fdac259997a84f9ccab78c22ee2aa",
+          "diagnostic_kind": "unsolved_goals",
+          "status": "failed",
+          "strategy": "decompose-using-AppellFF.mcCarthy2_greene_comparison"
+        },
+        {
+          "body_sha256": "a1af9a698c1236035c4b60693916b179a50e19609c66bca5074469d42af22fe0",
+          "diagnostic_kind": "unsolved_goals",
+          "status": "failed",
+          "strategy": "decompose-local-goals"
+        }
+      ],
+      "declaration": "AppellFF.manuscript_prop_3_1_ii",
+      "module": "AppellFF.AutoProp31Connection",
+      "statement_sha256": "4fc36f7b1917980dd04568d56b8d06d06cf41b1a6049033bc1d26ab9cac39ad8",
+      "status": "retry_pending"
+    },
+    "prop31-pfaff": {
+      "attempts": [
+        {
+          "body_sha256": "44aff04a335d9862119c38bf43d30fbd86c2b001e71d9c9fd06689cfb81ec98c",
+          "diagnostic_kind": "unsolved_goals",
+          "status": "failed",
+          "strategy": "reviewed"
+        },
+        {
+          "body_sha256": "aed9f7cc64fceec211412f929ead27ebf12fdac259997a84f9ccab78c22ee2aa",
+          "diagnostic_kind": "unsolved_goals",
+          "status": "failed",
+          "strategy": "decompose-using-AppellFF.mcCarthy2_greene_comparison"
+        },
+        {
+          "body_sha256": "a1af9a698c1236035c4b60693916b179a50e19609c66bca5074469d42af22fe0",
+          "diagnostic_kind": "unsolved_goals",
+          "status": "failed",
+          "strategy": "decompose-local-goals"
+        }
+      ],
+      "declaration": "AppellFF.manuscript_prop_3_1_i",
+      "module": "AppellFF.AutoProp31Pfaff",
+      "statement_sha256": "c443a6df14906f5af803237908958478d7f81d60bedf2bed7b3e4ee8793992c0",
+      "status": "retry_pending"
+    }
+  }
+}
