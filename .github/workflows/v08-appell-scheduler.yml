@@ -1,0 +1,44 @@
+name: AMRFVS v0.8 checkpoint recovery
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write
+concurrency:
+  group: amrfvs-v08-scheduler
+  cancel-in-progress: false
+jobs:
+  dispatch:
+    if: github.repository == 'MT200024/AMRFVS' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: MT200024/AMRFVS
+    steps:
+      - name: Dispatch only productive checkpoint with no active campaign
+        run: |
+          set -euo pipefail
+          branch=research/appell-v08-state
+          revision=$(gh api "repos/$GH_REPO/branches/$branch" --jq '.commit.sha')
+          if ! gh api "repos/$GH_REPO/contents/projects/appell-finite-fields/.amrfvs/v08-state.json?ref=$revision" --jq '.content' > "$RUNNER_TEMP/state.b64"; then
+            echo "No validated initial v0.8 checkpoint; manual pilot review required."
+            exit 0
+          fi
+          base64 --decode "$RUNNER_TEMP/state.b64" > "$RUNNER_TEMP/state.json"
+          if ! jq -e '.combined_audit == "passed" and .handoff == "ready" and (.eligible_next | length > 0)' "$RUNNER_TEMP/state.json" > /dev/null; then
+            echo "No eligible productive research task."
+            exit 0
+          fi
+          gh api "repos/$GH_REPO/actions/workflows/v08-appell.yml/runs?branch=development-v0.7&per_page=20" > "$RUNNER_TEMP/runs.json"
+          if jq -e '[.workflow_runs[] | select(.status != "completed")] | length > 0' "$RUNNER_TEMP/runs.json" > /dev/null; then
+            echo "A campaign is already active."
+            exit 0
+          fi
+          if ! jq -e '.workflow_runs[0].conclusion == "success"' "$RUNNER_TEMP/runs.json" > /dev/null; then
+            echo "Latest campaign did not succeed; require diagnostic review rather than endless retries."
+            exit 0
+          fi
+          gh workflow run v08-appell.yml --repo "$GH_REPO" --ref development-v0.7 -f expected_revision="$revision"
