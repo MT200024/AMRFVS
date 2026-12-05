@@ -4,6 +4,7 @@ on:
     branches: [development-v1.2]
     paths:
       - 'amrfvs/hosted_public_portfolio.py'
+      - 'tests/test_hosted_public_portfolio.py'
       - '.github/workflows/platform-hosted.yml'
   workflow_dispatch:
     inputs:
@@ -66,6 +67,7 @@ jobs:
         working-directory: engine
         run: |
           set -euo pipefail
+          python3 -m unittest discover -s tests -p test_hosted_public_portfolio.py -v
           root="$GITHUB_WORKSPACE/checkpoint/platform-state"
           python3 -m amrfvs.hosted_public_portfolio init "$root"
           python3 -m amrfvs.portfolio_service --registry "$root/registry.json" --state "$root/reports" --trusted --cycles 1 --rounds 2 --steps 1
