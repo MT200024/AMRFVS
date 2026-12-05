@@ -1,0 +1,73 @@
+name: AMRFVS generic multi-project acceptance
+on:
+  push:
+    branches: [development-v0.8]
+    paths:
+      - 'amrfvs/project_supervisor.py'
+      - 'tests/test_project_supervisor.py'
+      - '.github/workflows/generic-supervisor.yml'
+permissions:
+  contents: read
+concurrency:
+  group: generic-supervisor-v08
+  cancel-in-progress: false
+jobs:
+  acceptance:
+    if: github.repository == 'MT200024/AMRFVS'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Regression tests
+        run: python3 -m unittest discover -s tests -v
+      - name: Install pinned standalone Lean
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 2 https://github.com/leanprover/elan/releases/download/v4.4.0/elan-x86_64-unknown-linux-gnu.tar.gz -o "$RUNNER_TEMP/elan.tar.gz"
+          tar xzf "$RUNNER_TEMP/elan.tar.gz" -C "$RUNNER_TEMP"
+          "$RUNNER_TEMP/elan-init" -y --default-toolchain none --no-modify-path
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.34.0
+      - name: Register unrelated public proof projects and test durable resumption
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os,json
+          from pathlib import Path
+          from amrfvs.proof_task_queue import initialize
+          from amrfvs.project_supervisor import supervise
+          root=Path(os.environ["RUNNER_TEMP"])/"generic-acceptance"
+          root.mkdir()
+          projects=[]
+          for name,headers in [
+              ("arithmetic",[("addzero","theorem generic_addzero (n : Nat) : n + 0 = n := by"),("commute","theorem generic_commute (a b : Nat) : a+b=b+a := by")]),
+              ("logic",[("identity","theorem generic_identity (P : Prop) (h : P) : P := by"),("implication","theorem generic_implication (P Q : Prop) (h : P → Q) (hp : P) : Q := by")])]:
+              tasks=[]
+              for i,(key,header) in enumerate(headers):
+                  tasks.append({"id":key,"target":header.split()[1],"header":header,
+                                "depends":[] if i==0 else [headers[0][0]],"fidelity":"public benchmark"})
+              initialize(root/name,{"schema":1,"scope":"public benchmark","toolchain":"leanprover/lean4:v4.34.0","require_independent":False,"tasks":tasks})
+              projects.append({"id":name,"backend":"standalone","queue":name,"enabled":True})
+          (root/"registry.json").write_text(json.dumps({"schema":1,"additional_spend_usd":0,"projects":projects}))
+          first=supervise(root/"registry.json",root/"reports",trusted=True,rounds=1,steps=1)
+          assert first["round"]==1 and all(p["steps_this_run"]==1 for p in first["projects"])
+          print("INITIAL CHECKPOINT",json.dumps(first,indent=2))
+          PY
+          python3 -m amrfvs.project_supervisor --registry "$RUNNER_TEMP/generic-acceptance/registry.json" --state "$RUNNER_TEMP/generic-acceptance/reports" --trusted --rounds 16 --steps 2
+          python3 - <<'PY'
+          import os,json
+          from pathlib import Path
+          root=Path(os.environ["RUNNER_TEMP"])/"generic-acceptance"
+          r=json.loads((root/"reports/portfolio.json").read_text())
+          assert r["round"]>1
+          assert len(r["projects"])==2
+          assert all(p["status"]=="complete" and p["combined_replay_passed"] and p["verified_formal_targets"]==2 for p in r["projects"])
+          print("Both independent public projects completed with strict combined replay.")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: generic-supervisor-evidence
+          path: ${{ runner.temp }}/generic-acceptance/
+          retention-days: 30
