@@ -25,7 +25,7 @@
     }
   ],
   "registry_sha256": "06935dda38e8e9640a054a50695c2043c1fa431e40e14295b3b10d7646465525",
-  "round": 2,
+  "round": 4,
   "schema": 1,
   "stop_reason": "round_budget"
 }
