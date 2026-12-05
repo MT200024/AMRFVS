@@ -1,0 +1,43 @@
+name: AMRFVS public platform recovery
+on:
+  schedule:
+    - cron: '37 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write
+concurrency:
+  group: amrfvs-public-platform-recovery
+  cancel-in-progress: false
+jobs:
+  resume:
+    if: github.repository == 'MT200024/AMRFVS' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: MT200024/AMRFVS
+    steps:
+      - name: Resume productive public checkpoint without duplicate campaigns
+        run: |
+          set -euo pipefail
+          rev=$(gh api "repos/$GH_REPO/branches/system/platform-state" --jq '.commit.sha')
+          if ! gh api "repos/$GH_REPO/contents/platform-state/reports/portfolio.json?ref=$rev" --jq '.content' > "$RUNNER_TEMP/status.b64"; then
+            echo "Initial public checkpoint not present; require initial pilot."
+            exit 0
+          fi
+          base64 --decode "$RUNNER_TEMP/status.b64" > "$RUNNER_TEMP/status.json"
+          if ! jq -e '.projects | any(.status == "ready")' "$RUNNER_TEMP/status.json" >/dev/null; then
+            echo "No eligible public work."
+            exit 0
+          fi
+          gh api "repos/$GH_REPO/actions/workflows/platform-hosted.yml/runs?branch=development-v1.2&per_page=20" > "$RUNNER_TEMP/runs.json"
+          if jq -e '[.workflow_runs[] | select(.status != "completed")] | length > 0' "$RUNNER_TEMP/runs.json" >/dev/null; then
+            echo "Another campaign is active."
+            exit 0
+          fi
+          if ! jq -e '.workflow_runs[0].conclusion == "success"' "$RUNNER_TEMP/runs.json" >/dev/null; then
+            echo "Latest campaign needs diagnostic review."
+            exit 0
+          fi
+          gh workflow run platform-hosted.yml --repo "$GH_REPO" --ref development-v1.2 -f expected_revision="$rev"
