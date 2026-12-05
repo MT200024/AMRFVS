@@ -1,0 +1,91 @@
+name: AMRFVS platform v1.2 acceptance
+on:
+  push:
+    branches: [development-v1.2]
+    paths:
+      - 'amrfvs/proof_plan_engine.py'
+      - 'amrfvs/portfolio_service.py'
+      - 'amrfvs/dashboard_server.py'
+      - 'amrfvs/exact_discovery.py'
+      - 'amrfvs/verified_learning.py'
+      - 'tests/test_platform_v12.py'
+      - '.github/workflows/platform-v12.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: platform-v12-acceptance
+  cancel-in-progress: false
+jobs:
+  acceptance:
+    if: github.repository == 'MT200024/AMRFVS'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Full software regression tests
+        run: python3 -m unittest discover -s tests -v
+      - name: Install pinned Lean
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 2 https://github.com/leanprover/elan/releases/download/v4.4.0/elan-x86_64-unknown-linux-gnu.tar.gz -o "$RUNNER_TEMP/elan.tar.gz"
+          tar xzf "$RUNNER_TEMP/elan.tar.gz" -C "$RUNNER_TEMP"
+          "$RUNNER_TEMP/elan-init" -y --default-toolchain none --no-modify-path
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.34.0
+      - name: Validate proof-plan compiler and real failure diagnostic
+        run: |
+          set -euo pipefail
+          python3 -m amrfvs.proof_plan_engine seed-failure "$RUNNER_TEMP/platform/negative-control"
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          from amrfvs.proof_plan_engine import verify_plan
+          r=verify_plan("and-intro","CONSTRUCTOR ALL_ASSUMPTIONS",Path(os.environ["RUNNER_TEMP"])/"platform"/"repair-control")
+          assert r["accepted"],r
+          PY
+      - name: Continuous portfolio and durable dashboard test
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os,json
+          from pathlib import Path
+          from amrfvs.proof_task_queue import initialize
+          from amrfvs.autonomous_controller import demo_plan
+          from amrfvs.portfolio_service import serve
+          root=Path(os.environ["RUNNER_TEMP"])/"platform"/"portfolio"
+          root.mkdir(parents=True)
+          p=demo_plan("leanprover/lean4:v4.34.0")
+          initialize(root/"public-demo",p)
+          (root/"registry.json").write_text(json.dumps({"schema":1,"additional_spend_usd":0,"projects":[{"id":"public-demo","backend":"standalone","queue":"public-demo","enabled":True}]}))
+          r=serve(root/"registry.json",root/"reports",trusted=True,cycles=2,interval=5,rounds=8,steps=2)
+          assert r["projects"][0]["status"]=="complete",r
+          assert r["projects"][0]["combined_replay_passed"]
+          assert (root/"reports"/"dashboard.html").is_file()
+          assert json.loads((root/"reports"/"heartbeat.json").read_text())["cycle"]==2
+          print(json.dumps(r,indent=2))
+          PY
+      - name: Exact discovery and Lean certification
+        run: python3 -m amrfvs.exact_discovery --output "$RUNNER_TEMP/platform/discovery"
+      - name: Replay-gated training and held-out evaluation
+        run: python3 -m amrfvs.verified_learning --output "$RUNNER_TEMP/platform/learning"
+      - name: Publish public system acceptance summary
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import os,json
+          from pathlib import Path
+          p=Path(os.environ["RUNNER_TEMP"])/"platform"
+          print("## AMRFVS platform acceptance")
+          for title,f in [("Constrained proof repair","repair-control/receipt.json"),("Portfolio service","portfolio/reports/portfolio.json"),("Exact discovery","discovery/discovery-certificate.json"),("Local strategy learning","learning/learning-report.json")]:
+              print("### "+title)
+              print("```json")
+              print((p/f).read_text())
+              print("```")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: platform-v12-public-evidence
+          path: ${{ runner.temp }}/platform/
+          retention-days: 30
