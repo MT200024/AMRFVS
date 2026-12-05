@@ -1,0 +1,18 @@
+{
+  "additional_spend_usd": 0,
+  "projects": [
+    {
+      "backend": "standalone",
+      "enabled": true,
+      "id": "arithmetic",
+      "queue": "arithmetic"
+    },
+    {
+      "backend": "standalone",
+      "enabled": true,
+      "id": "logic",
+      "queue": "logic"
+    }
+  ],
+  "schema": 1
+}
