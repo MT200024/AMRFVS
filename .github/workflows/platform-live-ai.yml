@@ -1,0 +1,124 @@
+name: AMRFVS generic live AI synthesis and repair
+on:
+  push:
+    branches: [development-v0.7]
+    paths:
+      - 'amrfvs/proof_plan_engine.py'
+      - '.github/workflows/platform-live-ai.yml'
+permissions:
+  contents: read
+concurrency:
+  group: platform-public-ai
+  cancel-in-progress: false
+jobs:
+  initial:
+    if: github.repository == 'MT200024/AMRFVS' && github.ref == 'refs/heads/development-v0.7' && vars.AMRFVS_FREE_REASONING_ENABLED == 'true'
+    environment: ai-reasoning
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Public independent multi-agent synthesis
+        env:
+          AMRFVS_GEMINI_FREE_ACCOUNT: ${{ vars.AMRFVS_GEMINI_FREE_ACCOUNT }}
+          AMRFVS_OPENROUTER_FREE_ACCOUNT: ${{ vars.AMRFVS_OPENROUTER_FREE_ACCOUNT }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          AMRFVS_GEMINI_FREE_ONLY: ${{ vars.AMRFVS_GEMINI_FREE_ONLY }}
+          AMRFVS_GEMINI_FREE_MODEL: ${{ vars.AMRFVS_GEMINI_FREE_MODEL }}
+          AMRFVS_OPENROUTER_FREE_MODEL: ${{ vars.AMRFVS_OPENROUTER_FREE_MODEL }}
+        run: python3 -m amrfvs.proof_plan_engine select "$RUNNER_TEMP/initial.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-initial-plans
+          path: ${{ runner.temp }}/initial.json
+  negative_control:
+    if: github.repository == 'MT200024/AMRFVS'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install pinned Lean
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 2 https://github.com/leanprover/elan/releases/download/v4.4.0/elan-x86_64-unknown-linux-gnu.tar.gz -o "$RUNNER_TEMP/elan.tar.gz"
+          tar xzf "$RUNNER_TEMP/elan.tar.gz" -C "$RUNNER_TEMP"
+          "$RUNNER_TEMP/elan-init" -y --default-toolchain none --no-modify-path
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.34.0
+      - name: Obtain real Lean failure category
+        run: python3 -m amrfvs.proof_plan_engine seed-failure "$RUNNER_TEMP/negative-control"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-negative-control
+          path: ${{ runner.temp }}/negative-control/receipt.json
+  repair:
+    needs: negative_control
+    if: needs.negative_control.result == 'success' && github.repository == 'MT200024/AMRFVS' && github.ref == 'refs/heads/development-v0.7' && vars.AMRFVS_FREE_REASONING_ENABLED == 'true'
+    environment: ai-reasoning
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: public-negative-control
+          path: diagnostic
+      - name: Repair public theorem using sanitized Lean diagnostic category
+        env:
+          AMRFVS_GEMINI_FREE_ACCOUNT: ${{ vars.AMRFVS_GEMINI_FREE_ACCOUNT }}
+          AMRFVS_OPENROUTER_FREE_ACCOUNT: ${{ vars.AMRFVS_OPENROUTER_FREE_ACCOUNT }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          AMRFVS_GEMINI_FREE_ONLY: ${{ vars.AMRFVS_GEMINI_FREE_ONLY }}
+          AMRFVS_GEMINI_FREE_MODEL: ${{ vars.AMRFVS_GEMINI_FREE_MODEL }}
+          AMRFVS_OPENROUTER_FREE_MODEL: ${{ vars.AMRFVS_OPENROUTER_FREE_MODEL }}
+        run: python3 -m amrfvs.proof_plan_engine repair diagnostic/receipt.json "$RUNNER_TEMP/repair.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-repair-plans
+          path: ${{ runner.temp }}/repair.json
+  verify:
+    needs: [initial, repair]
+    if: needs.initial.result == 'success' && needs.repair.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: public-initial-plans
+          path: receipts
+      - uses: actions/download-artifact@v4
+        with:
+          name: public-repair-plans
+          path: receipts
+      - name: Install pinned Lean
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 2 https://github.com/leanprover/elan/releases/download/v4.4.0/elan-x86_64-unknown-linux-gnu.tar.gz -o "$RUNNER_TEMP/elan.tar.gz"
+          tar xzf "$RUNNER_TEMP/elan.tar.gz" -C "$RUNNER_TEMP"
+          "$RUNNER_TEMP/elan-init" -y --default-toolchain none --no-modify-path
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.34.0
+      - name: Audit every proposed plan without credentials or fallback
+        run: |
+          set +e
+          python3 -m amrfvs.proof_plan_engine verify receipts/initial.json "$RUNNER_TEMP/evidence/initial"
+          initial_rc=$?
+          python3 -m amrfvs.proof_plan_engine verify receipts/repair.json "$RUNNER_TEMP/evidence/repair"
+          repair_rc=$?
+          printf 'Initial exit: %s; repair exit: %s\n' "$initial_rc" "$repair_rc"
+          test "$initial_rc" = 0 && test "$repair_rc" = 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: platform-live-ai-evidence
+          path: ${{ runner.temp }}/evidence/
+          retention-days: 30
