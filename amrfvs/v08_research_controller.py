@@ -42,7 +42,8 @@ def pending(project):
             and len(s["tasks"].get(k,{}).get("attempts",[]))<MAX_ATTEMPTS]
 
 def prepare(project):
-    s=state_for(project); tasks=pending(project)
+    s=state_for(project); frozen=catalog(project); done={t["id"] for t in read(project/"queue.json")["tasks"]}
+    tasks=[k for k in pending(project) if set(frozen[k]["depends"])<=done]
     old=s["tasks"].get("character-orthogonality",{}).get("attempts",[])
     # Only a finite diagnostic category travels to provider phase.
     cat=old[-1].get("diagnostic_kind","initial") if old else "initial"
@@ -131,7 +132,8 @@ def run(project, registry, evidence, receipts_path):
         # Fresh diagnostics may insert local repairs without sending raw text externally.
         seen={a["body_sha256"] for a in row["attempts"]}
         row["status"]="searching"
-        while candidates and len(row["attempts"])<MAX_ATTEMPTS:
+        round_limit=min(MAX_ATTEMPTS,len(row["attempts"])+3)
+        while candidates and len(row["attempts"])<round_limit:
             label,body=candidates.pop(0)
             digest=sha(body)
             if digest in seen:continue
@@ -162,18 +164,17 @@ def run(project, registry, evidence, receipts_path):
             if attempt["diagnostic_kind"] not in {"audit_rejected","timeout"}:
                 # Only trusted locally generated repairs; never interpolate arbitrary diagnostics.
                 repairs=list(repair_candidates(dict(t,adaptive=True),body,log,index))
-                candidates.extend(repairs[:3])
+                candidates[0:0]=repairs[:3]
         if row["status"]!="strict_pass":
-            row["status"]="strategies_exhausted" if len(row["attempts"])>=MAX_ATTEMPTS else "needs_new_strategy"
+            more=any(sha(b) not in seen for _,b in candidates)
+            row["status"]="retry_pending" if more and len(row["attempts"])<MAX_ATTEMPTS else "strategies_exhausted"
         save()
     audit(modules,names,"combined-audit")
     s.update(combined_audit="passed",strictly_audited_declarations=len(names),accepted_this_round=accepted)
-    # A task with no fresh trusted plan is explicitly blocked, not continuously retried.
-    for k in TARGETS:
-        row=s["tasks"].get(k)
-        if row and row["status"]=="needs_new_strategy":row["status"]="strategies_exhausted"
+    # Distinguish productive retry from exhausted or dependency-blocked targets.
     s["remaining"]=[k for k in TARGETS if s["tasks"].get(k,{}).get("status")!="strict_pass"]
-    s["handoff"]="needs_new_reviewed_strategies" if s["remaining"] else "review_manuscript_correspondence"
+    s["eligible_next"]=[k for k in s["remaining"] if s["tasks"].get(k,{}).get("status")!="strategies_exhausted" and set(tasks[k]["depends"])<=accepted_ids]
+    s["handoff"]="ready" if s["eligible_next"] else "needs_new_reviewed_strategies" if s["remaining"] else "review_manuscript_correspondence"
     atomic_json(evidence/"next-queue.json",queue)
     save()
     print(json.dumps(s,indent=2))
