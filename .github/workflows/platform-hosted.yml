@@ -1,0 +1,156 @@
+name: AMRFVS hosted public platform
+on:
+  push:
+    branches: [development-v1.2]
+    paths:
+      - 'amrfvs/hosted_public_portfolio.py'
+      - '.github/workflows/platform-hosted.yml'
+  workflow_dispatch:
+    inputs:
+      expected_revision:
+        description: Exact public checkpoint revision
+        type: string
+        default: ''
+permissions:
+  contents: read
+concurrency:
+  group: amrfvs-hosted-public-platform
+  cancel-in-progress: false
+jobs:
+  work:
+    if: github.repository == 'MT200024/AMRFVS' && github.ref == 'refs/heads/development-v1.2'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      revision: ${{ steps.claim.outputs.revision }}
+      eligible: ${{ steps.claim.outputs.eligible }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: engine
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: system/platform-state
+          path: checkpoint
+          persist-credentials: false
+      - name: Claim checkpoint
+        id: claim
+        env:
+          EXPECTED_REVISION: ${{ inputs.expected_revision }}
+        run: |
+          set -euo pipefail
+          revision=$(git -C checkpoint rev-parse HEAD)
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
+          if [ -n "$EXPECTED_REVISION" ] && [ "$revision" != "$EXPECTED_REVISION" ]; then
+            echo eligible=false >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ -f checkpoint/platform-state/reports/portfolio.json ]; then
+            if jq -e '.projects | length > 0 and all(.status == "complete" and .combined_replay_passed == true)' checkpoint/platform-state/reports/portfolio.json >/dev/null; then
+              echo eligible=false >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
+          echo eligible=true >> "$GITHUB_OUTPUT"
+      - name: Install pinned Lean
+        if: steps.claim.outputs.eligible == 'true'
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 2 https://github.com/leanprover/elan/releases/download/v4.4.0/elan-x86_64-unknown-linux-gnu.tar.gz -o "$RUNNER_TEMP/elan.tar.gz"
+          tar xzf "$RUNNER_TEMP/elan.tar.gz" -C "$RUNNER_TEMP"
+          "$RUNNER_TEMP/elan-init" -y --default-toolchain none --no-modify-path
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.34.0
+      - name: Resume independent public queues
+        if: steps.claim.outputs.eligible == 'true'
+        working-directory: engine
+        run: |
+          set -euo pipefail
+          root="$GITHUB_WORKSPACE/checkpoint/platform-state"
+          python3 -m amrfvs.hosted_public_portfolio init "$root"
+          python3 -m amrfvs.portfolio_service --registry "$root/registry.json" --state "$root/reports" --trusted --cycles 1 --rounds 2 --steps 1
+          python3 -m amrfvs.hosted_public_portfolio check "$root"
+          jq -e '.projects | length == 2 and all(.status == "complete" or .status == "ready")' "$root/reports/portfolio.json"
+          cp "$root/reports/dashboard.html" "$root/index.html"
+          python3 - <<'PY'
+          import os,json
+          from pathlib import Path
+          root=Path(os.environ["GITHUB_WORKSPACE"])/"checkpoint/platform-state"
+          import subprocess
+          revision=subprocess.check_output(["git","-C",str(root.parent),"rev-parse","HEAD"],text=True).strip()
+          (root/"run-provenance.json").write_text(json.dumps({"run_id":os.environ["GITHUB_RUN_ID"],"engine_sha":os.environ["GITHUB_SHA"],"previous_revision":revision},indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: steps.claim.outputs.eligible == 'true'
+        with:
+          name: hosted-public-checkpoint
+          path: |
+            checkpoint/platform-state/registry.json
+            checkpoint/platform-state/arithmetic/queue.sqlite3
+            checkpoint/platform-state/arithmetic/Verified.lean
+            checkpoint/platform-state/logic/queue.sqlite3
+            checkpoint/platform-state/logic/Verified.lean
+            checkpoint/platform-state/reports/portfolio.json
+            checkpoint/platform-state/reports/dashboard.html
+            checkpoint/platform-state/reports/heartbeat.json
+            checkpoint/platform-state/index.html
+            checkpoint/platform-state/run-provenance.json
+          retention-days: 30
+  persist:
+    needs: work
+    if: needs.work.result == 'success' && needs.work.outputs.eligible == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.work.outputs.revision }}
+          path: checkpoint
+      - uses: actions/download-artifact@v4
+        with:
+          name: hosted-public-checkpoint
+          path: incoming
+      - name: Persist the exact public state and durable dashboard
+        env:
+          EXPECTED_REVISION: ${{ needs.work.outputs.revision }}
+        run: |
+          set -euo pipefail
+          # The writer executes no candidate Lean or provider output.
+          jq -e --arg run "$GITHUB_RUN_ID" --arg sha "$GITHUB_SHA" --arg rev "$EXPECTED_REVISION" '.run_id == $run and .engine_sha == $sha and .previous_revision == $rev' incoming/run-provenance.json
+          jq -e '.projects | length == 2 and all(.status == "complete" or .status == "ready")' incoming/reports/portfolio.json
+          root=checkpoint/platform-state
+          mkdir -p "$root/arithmetic" "$root/logic" "$root/reports"
+          for name in registry.json index.html run-provenance.json arithmetic/queue.sqlite3 logic/queue.sqlite3 reports/portfolio.json reports/dashboard.html reports/heartbeat.json; do
+            cp "incoming/$name" "$root/$name"
+          done
+          for name in arithmetic/Verified.lean logic/Verified.lean; do
+            if [ -f "incoming/$name" ]; then cp "incoming/$name" "$root/$name"; fi
+          done
+          cd checkpoint
+          git config user.name "AMRFVS controller"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f platform-state
+          git diff --cached --quiet && exit 0
+          git commit -m "AMRFVS: persist public platform checkpoint [skip ci]"
+          git push origin HEAD:refs/heads/system/platform-state
+          echo "## Durable system dashboard" >> "$GITHUB_STEP_SUMMARY"
+          echo "[Public portfolio status](https://github.com/MT200024/AMRFVS/tree/system/platform-state/platform-state)" >> "$GITHUB_STEP_SUMMARY"
+          cat platform-state/reports/portfolio.json
+      - name: Continue only eligible work after registration is approved
+        working-directory: checkpoint
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if ! jq -e '.projects | any(.status == "ready")' platform-state/reports/portfolio.json >/dev/null; then
+            echo "No eligible public work remains."
+            exit 0
+          fi
+          if ! gh api 'repos/MT200024/AMRFVS/contents/.github/workflows/platform-hosted.yml?ref=main' --silent; then
+            echo "Continuation requires default-branch workflow registration."
+            exit 0
+          fi
+          gh workflow run platform-hosted.yml --repo MT200024/AMRFVS --ref development-v1.2 -f expected_revision="$(git rev-parse HEAD)"
