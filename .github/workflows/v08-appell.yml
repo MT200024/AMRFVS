@@ -1,0 +1,189 @@
+name: AMRFVS v0.8 persistent Appell pilot
+on:
+  push:
+    branches: [development-v0.7]
+    paths:
+      - 'amrfvs/v08_*'
+      - 'tests/test_v08_*'
+      - '.github/workflows/v08-appell.yml'
+  workflow_dispatch:
+    inputs:
+      expected_revision:
+        description: Expected Appell pilot checkpoint revision
+        type: string
+        default: ''
+permissions:
+  contents: read
+concurrency:
+  group: amrfvs-v08-appell-state
+  cancel-in-progress: false
+jobs:
+  plan:
+    if: github.repository == 'MT200024/AMRFVS' && github.ref == 'refs/heads/development-v0.7'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      revision: ${{ steps.prepare.outputs.revision }}
+      eligible: ${{ steps.prepare.outputs.eligible }}
+      public_ai: ${{ steps.prepare.outputs.public_ai }}
+      diagnostic: ${{ steps.prepare.outputs.diagnostic }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: engine
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: research/appell-v08-state
+          path: project
+          persist-credentials: false
+      - name: Select eligible frozen obligations from persistent checkpoint
+        id: prepare
+        working-directory: engine
+        env:
+          EXPECTED_REVISION: ${{ inputs.expected_revision }}
+        run: |
+          set -euo pipefail
+          revision=$(git -C "$GITHUB_WORKSPACE/project" rev-parse HEAD)
+          if [ -n "$EXPECTED_REVISION" ] && [ "$EXPECTED_REVISION" != "$revision" ]; then
+            echo "eligible=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          python3 -m amrfvs.v08_research_controller prepare "$GITHUB_WORKSPACE/project/projects/appell-finite-fields" | tee -a "$GITHUB_OUTPUT"
+  agents:
+    needs: plan
+    if: needs.plan.outputs.eligible == 'true' && needs.plan.outputs.public_ai == 'true' && vars.AMRFVS_FREE_REASONING_ENABLED == 'true'
+    environment: ai-reasoning
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Synthesize a bounded plan for public character orthogonality
+        env:
+          DIAGNOSTIC: ${{ needs.plan.outputs.diagnostic }}
+          AMRFVS_GEMINI_FREE_ACCOUNT: ${{ vars.AMRFVS_GEMINI_FREE_ACCOUNT }}
+          AMRFVS_OPENROUTER_FREE_ACCOUNT: ${{ vars.AMRFVS_OPENROUTER_FREE_ACCOUNT }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          AMRFVS_GEMINI_FREE_ONLY: ${{ vars.AMRFVS_GEMINI_FREE_ONLY }}
+          AMRFVS_GEMINI_FREE_MODEL: ${{ vars.AMRFVS_GEMINI_FREE_MODEL }}
+          AMRFVS_OPENROUTER_FREE_MODEL: ${{ vars.AMRFVS_OPENROUTER_FREE_MODEL }}
+        run: |
+          python3 -m amrfvs.v08_public_planner "$DIAGNOSTIC" "$RUNNER_TEMP/receipts.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v08-public-plans
+          path: ${{ runner.temp }}/receipts.json
+          retention-days: 30
+  verify:
+    needs: [plan, agents]
+    if: always() && needs.plan.result == 'success' && needs.plan.outputs.eligible == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: engine
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.plan.outputs.revision }}
+          path: project
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        if: needs.agents.result == 'success'
+        with:
+          name: v08-public-plans
+          path: receipts
+      - name: Run controller regression tests
+        working-directory: engine
+        run: python3 -m unittest discover -s tests -v
+      - name: Install pinned Lean
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 2 https://github.com/leanprover/elan/releases/download/v4.4.0/elan-x86_64-unknown-linux-gnu.tar.gz -o "$RUNNER_TEMP/elan.tar.gz"
+          tar xzf "$RUNNER_TEMP/elan.tar.gz" -C "$RUNNER_TEMP"
+          "$RUNNER_TEMP/elan-init" -y --default-toolchain none --no-modify-path
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Resolve exact pinned Mathlib
+        working-directory: project/projects/appell-finite-fields
+        run: |
+          set -euo pipefail
+          lake update
+          lake exe cache get
+          test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = 5ed2965256430c3649e86755f9576b54eca72435
+      - name: Automatic research loop without API credentials
+        working-directory: engine
+        run: |
+          python3 -m amrfvs.v08_research_controller run "$GITHUB_WORKSPACE/project/projects/appell-finite-fields" config/mathematical-repositories.json "$RUNNER_TEMP/v08-evidence" "$GITHUB_WORKSPACE/receipts/receipts.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v08-research-evidence
+          path: ${{ runner.temp }}/v08-evidence/
+          retention-days: 30
+  checkpoint:
+    needs: [plan, verify]
+    if: needs.verify.result == 'success' && needs.plan.outputs.eligible == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: engine
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.plan.outputs.revision }}
+          path: project
+      - uses: actions/download-artifact@v4
+        with:
+          name: v08-research-evidence
+          path: evidence
+      - name: Promote only matching strict-audit checkpoint to dedicated research branch
+        working-directory: engine
+        run: |
+          set -euo pipefail
+          python3 -m amrfvs.v08_research_controller promote "$GITHUB_WORKSPACE/project/projects/appell-finite-fields" "$GITHUB_WORKSPACE/evidence"
+      - name: Persist evidence and dashboard
+        working-directory: project
+        run: |
+          set -euo pipefail
+          git config user.name "AMRFVS controller"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add projects/appell-finite-fields/queue.json projects/appell-finite-fields/AppellFF projects/appell-finite-fields/dashboard-v08.html
+          git add -f projects/appell-finite-fields/.amrfvs/v08-state.json projects/appell-finite-fields/.amrfvs/v08-combined-audit.json
+          git diff --cached --quiet && exit 0
+          git commit -m "AMRFVS v0.8: persist strictly audited research checkpoint [skip ci]"
+          git push origin HEAD:refs/heads/research/appell-v08-state
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          s=json.load(open("projects/appell-finite-fields/.amrfvs/v08-state.json"))
+          print("## Appell research dashboard")
+          print("Audited declarations:",s["strictly_audited_declarations"])
+          print("New proofs:",s["new_strict_proofs"])
+          print("Next eligible:",", ".join(s["eligible_next"]))
+          print("Handoff:",s["handoff"])
+          print("[Persistent dashboard](https://github.com/MT200024/AMRFVS/blob/research/appell-v08-state/projects/appell-finite-fields/dashboard-v08.html)")
+          PY
+      - name: Continue next eligible campaign if default-branch dispatch is registered
+        working-directory: project
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ready=$(python3 -c 'import json; print(json.load(open("projects/appell-finite-fields/.amrfvs/v08-state.json"))["handoff"])')
+          if [ "$ready" != ready ]; then
+            echo "No productive untried obligation; checkpoint retained."
+            exit 0
+          fi
+          if ! gh api 'repos/MT200024/AMRFVS/contents/.github/workflows/v08-appell.yml?ref=main' --silent; then
+            echo "Automatic dispatch requires approval of the default-branch workflow registration."
+            exit 0
+          fi
+          gh workflow run v08-appell.yml --repo MT200024/AMRFVS --ref development-v0.7 -f expected_revision="$(git rev-parse HEAD)"
